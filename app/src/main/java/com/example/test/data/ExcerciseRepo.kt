@@ -185,8 +185,16 @@ class ExerciseRepo(private val context: Context) {
     }
 
 
+    fun getWeeklyVolume(startDate: String): Flow<List<WeeklyVolume>> =
+        dao.getWeeklyVolume(startDate)
+
+    fun getSetsPerMuscle(startDate: String): Flow<List<MuscleSetCount>> =
+        dao.getSetsPerMuscle(startDate)
+
+
     // del later
     suspend fun getExerciseByName(name: String): Exercise{
         return dao.getExerciseByName(name)
     }
+
 }

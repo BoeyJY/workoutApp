@@ -5,6 +5,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import androidx.room3.Transaction
 import kotlinx.coroutines.flow.Flow
 
@@ -132,6 +133,33 @@ interface NutritionDAO{
 
     @Insert
     suspend fun insertUserCreatedFood(USF: UserCreatedFoods)
+
+
+    @Query("SELECT * FROM weightLog ORDER BY date DESC LIMIT :limit")
+    fun getRecentWeights(limit: Int = 30): Flow<List<WeightLog>>
+
+    @Query("SELECT * FROM weightLog WHERE date = :date LIMIT 1")
+    suspend fun getWeightByDate(date: String): WeightLog?
+
+    @Query("SELECT * FROM weightLog ORDER BY date DESC LIMIT 1")
+    fun getLatestWeight(): Flow<WeightLog?>
+
+    @Upsert
+    suspend fun upsertWeight(log: WeightLog)
+
+    @Query("DELETE FROM weightLog WHERE date = :date")
+    suspend fun deleteWeightByDate(date: String)
+
+    @Query("SELECT * FROM userGoal ORDER BY date DESC LIMIT 1")
+    fun getActiveGoal(): Flow<UserGoal?>
+
+    @Query("SELECT * FROM userProfile WHERE id = 1")
+    fun getProfile(): Flow<UserProfile?>
+
+    @Upsert
+    suspend fun upsertGoal(goal: UserGoal)
+    @Upsert
+    suspend fun upsertProfile(profile: UserProfile)
 
 }
 

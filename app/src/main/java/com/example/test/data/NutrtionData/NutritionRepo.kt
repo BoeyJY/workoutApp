@@ -480,4 +480,17 @@ class NutritionRepo(private val context: Context,
         dao.insertUserCreatedFood(USF)
     }
 
+
+    fun getRecentWeights(limit: Int = 30): Flow<List<WeightLog>>{
+        return dao.getRecentWeights(limit)
+    }
+
+    fun getLatestWeight(): Flow<WeightLog?>{
+        return dao.getLatestWeight()
+    }
+
+    suspend fun upsertWeight(log: WeightLog){
+        dao.upsertWeight(log)
+    }
+
     }

@@ -16,8 +16,11 @@ import java.io.File
 //    food_servings::class,
     CachedFoods::class,
     logged_foods::class,
-    UserCreatedFoods::class
-], version = 6, exportSchema = false)
+    UserCreatedFoods::class,
+    WeightLog::class,
+    UserGoal::class,
+    UserProfile::class
+], version = 8, exportSchema = false)
 
 abstract class FoodDB : RoomDatabase(){
     abstract fun NutritionDAO() : NutritionDAO
@@ -28,44 +31,28 @@ abstract class FoodDB : RoomDatabase(){
 
 fun getInstance(context: Context): FoodDB =
     return INSTANCE?: synchronized(this){
-        val MIGRATION_5_6 = object : Migration(5, 6) {
+        val MIGRATION_7_8 = object : Migration(7, 8) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL(
-                    """
-            CREATE TABLE IF NOT EXISTS `UserCreatedFoods` (
-                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
-                `description` TEXT NOT NULL,
-                `brandName` TEXT,
-                `servingSize` REAL NOT NULL,
-                `protein` REAL NOT NULL,
-                `totalLipid` REAL NOT NULL,
-                `carbs` REAL NOT NULL,
-                `kcal` REAL NOT NULL,
-                `sugars` REAL NOT NULL,
-                `fiber` REAL NOT NULL,
-                `calcium` REAL NOT NULL,
-                `iron` REAL NOT NULL,
-                `potassium` REAL NOT NULL,
-                `sodium` REAL NOT NULL,
-                `vitaminA` REAL NOT NULL,
-                `vitaminC` REAL NOT NULL,
-                `thiamin` REAL NOT NULL,
-                `niacin` REAL NOT NULL,
-                `folate` REAL NOT NULL,
-                `cholesterol` REAL NOT NULL,
-                `transFat` REAL NOT NULL,
-                `saturatedFat` REAL NOT NULL,
-                `lastUsed` INTEGER NOT NULL
-            )
-            """.trimIndent()
+                db.execSQL("""
+                CREATE TABLE IF NOT EXISTS `weightLogs` (
+                    `date` TEXT NOT NULL,
+                    `weight` REAL NOT NULL,
+                    `createdAt` INTEGER NOT NULL,
+                    PRIMARY KEY(`date`)
                 )
-                db.execSQL(
-                    """
-            CREATE UNIQUE INDEX IF NOT EXISTS 
-            `index_UserCreatedFoods_description`
-            ON `UserCreatedFoods` (`description`)
-            """.trimIndent()
-                )
+            """.trimIndent())
+
+                // 2. Copy existing rows (preserve everything; id is discarded)
+                db.execSQL("""
+                INSERT OR IGNORE INTO `weightLogs` (`date`, `weight`, `createdAt`)
+                SELECT `date`, `weight`, `createdAt` FROM `weightLog`
+            """.trimIndent())
+
+                // 3. Drop the old table (its unique index dies with it)
+                db.execSQL("DROP TABLE `weightLog`")
+
+                // 4. Rename — this is atomic in SQLite
+                db.execSQL("ALTER TABLE `weightLogs` RENAME TO `weightLog`")
             }
         }
 //                val dbFile = context.getDatabasePath("lethio-food-db.sqlite")
@@ -76,7 +63,7 @@ fun getInstance(context: Context): FoodDB =
         )
 //            .fallbackToDestructiveMigration(true)
 //            .createFromAsset("lethio_db.sqlite")
-            .addMigrations(MIGRATION_5_6)
+            .addMigrations(MIGRATION_7_8)
             .build()
         INSTANCE = instance
         instance

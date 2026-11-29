@@ -30,3 +30,6 @@ data class MaxWeightPerDay(
     val date: String,      // "yyyy-MM-dd" straight from SQLite
     val weight: Float  // match your column type: Int/Float/Double
 )
+
+data class WeeklyVolume(val weekKey: String, val weekStart: String, val volume: Float)
+data class MuscleSetCount(val muscle: String, val setCount: Int)

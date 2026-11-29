@@ -117,5 +117,35 @@ interface ExerciseDao {
 
     @Query("DELETE FROM exercises WHERE isUserCreated = 1")
     suspend fun deleteAllUserCreated()   // optional, if you want to clear them
+
+
+    @Query("""
+    SELECT strftime('%Y-%W', ws.date) AS weekKey,
+           MIN(ws.date)               AS weekStart,
+           SUM(ss.weight * ss.reps)   AS volume
+    FROM sessionSets ss
+    INNER JOIN sessionExercises se ON ss.sessionExerciseId = se.id
+    INNER JOIN workoutSessions  ws ON se.sessionId = ws.id
+    WHERE ws.date >= :startDate
+    GROUP BY weekKey
+    ORDER BY weekKey ASC
+""")
+    fun getWeeklyVolume(startDate: String): Flow<List<WeeklyVolume>>
+
+    /** Number of sets per primary muscle group since :startDate. */
+    @Query("""
+    SELECT e.primaryMuscles  AS muscle,
+           COUNT(ss.id)      AS setCount
+    FROM sessionSets ss
+    INNER JOIN sessionExercises se ON ss.sessionExerciseId = se.id
+    INNER JOIN workoutSessions  ws ON se.sessionId = ws.id
+    INNER JOIN exercises         e ON se.exerciseId = e.id
+    WHERE ws.date >= :startDate
+    GROUP BY e.primaryMuscles
+    ORDER BY setCount DESC
+""")
+    fun getSetsPerMuscle(startDate: String): Flow<List<MuscleSetCount>>
+
+
 }
 
