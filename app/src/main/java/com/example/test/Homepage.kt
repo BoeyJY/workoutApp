@@ -163,7 +163,7 @@ fun HomePage(viewModel: DownloadViewModel = viewModel()) {
             Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Welcome to MyFirstApp",
+                text = "Time to improve yourself!",
                 fontSize = 16.sp,
                 color = Color.Gray
             )

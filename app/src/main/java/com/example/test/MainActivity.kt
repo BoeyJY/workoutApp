@@ -54,7 +54,8 @@ fun MainScreen() {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = "HomePage",
+//            startDestination = "HomePage",
+            startDestination = "GoalHomePage",
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             enterTransition = { slideIntoContainer(
                 AnimatedContentTransitionScope.SlideDirection.Start, tween(
@@ -80,6 +81,16 @@ fun MainScreen() {
             composable("HomePage") {
                 HomePage()
             }
+
+            composable("GoalHomePage") {
+                GoalHomePage( navController = navController)
+            }
+
+
+            composable("AchievementScreen") {
+                AchievementScreen( navController = navController)
+            }
+
             composable("LogWorkout?navDate={navDate}",
                 arguments = listOf(navArgument("navDate") {
                     nullable = true

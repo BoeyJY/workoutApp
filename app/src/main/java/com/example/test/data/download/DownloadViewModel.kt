@@ -21,11 +21,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.temporal.TemporalAdjusters
 import java.util.Date
 import java.util.Locale
 
@@ -34,6 +37,14 @@ data class DashboardState(
     val weeklyVolume: List<WeeklyVolume> = emptyList(),
     val muscleSets: List<MuscleSetCount> = emptyList(),
 )
+
+data class StreakState(
+    val foodStreak: Int = 0,
+    val exerciseStreak: Int = 0,
+    val foodDaysThisWeek: Set<LocalDate> = emptySet(),
+    val exerciseDaysThisWeek: Set<LocalDate> = emptySet()
+)
+
 
 class DownloadViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -99,6 +110,87 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
             nutritionRepo.upsertWeight(WeightLog(date = date, weight = weight))
         }
     }
+
+    val achievements: StateFlow<List<Achievement>> = combine(
+        nutritionRepo.getDistinctFoodLogDates(),
+        nutritionRepo.getTotalFoodLogsCount(),
+        exerciseRepo.getDistinctWorkoutDates(),
+        exerciseRepo.getTotalSetsCount()
+    ) { foodDates, totalFood, workoutDates, totalSets ->
+        val foodStreak = calculateCurrentStreak(foodDates)
+        val workoutStreak = calculateWeeklyStreak(workoutDates)
+
+        // 1. Build a map of current progress using the Template IDs
+        val currentProgressMap = mapOf(
+            "food_streak_3"    to foodStreak,
+            "food_streak_7"    to foodStreak,
+            "food_streak_14"    to foodStreak,
+            "food_streak_28"    to foodStreak,
+            "workout_streak_2" to workoutStreak,
+            "workout_streak_4" to workoutStreak,
+            "workout_streak_8" to workoutStreak,
+            "workout_streak_12" to workoutStreak,
+            "workout_streak_16" to workoutStreak,
+            "total_food_50"    to totalFood,
+            "total_sets_100"   to totalSets
+        )
+        AchievementDefinitions.ALL.map { template ->
+            Achievement(
+                template = template,
+                currentProgress = currentProgressMap[template.id] ?: 0
+            )
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = emptyList()
+    )
+
+
+    val closestAchievement: StateFlow<Achievement?> = achievements
+        .map { list ->
+            // 1. Filter out completed ones (so we encourage the next goal)
+            // 2. Sort by progress fraction descending
+            // 3. Take the highest one. Fallback to the first one if they are ALL unlocked.
+            list.filter { !it.isUnlocked }
+                .maxByOrNull { it.progressFraction }
+                ?: list.firstOrNull()
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
+
+
+    val streakState: StateFlow<StreakState> = combine(
+        nutritionRepo.getDistinctFoodLogDates(),
+        exerciseRepo.getDistinctWorkoutDates()
+    ) { foodDates, workoutDates ->
+        val formatter = DateTimeFormatter.ISO_LOCAL_DATE
+        val currentWeek = (0..6).map { LocalDate.now()
+            .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+            .plusDays(it.toLong()) }
+
+        // Parse DB strings to LocalDate, filter for current week, and convert to Set
+        val foodThisWeek = foodDates.mapNotNull { runCatching { LocalDate.parse(it, formatter) }.getOrNull() }
+            .filter { it in currentWeek }.toSet()
+
+        val workoutThisWeek = workoutDates.mapNotNull { runCatching { LocalDate.parse(it, formatter) }.getOrNull() }
+            .filter { it in currentWeek }.toSet()
+
+        StreakState(
+            foodStreak = calculateCurrentStreak(foodDates),
+            exerciseStreak = calculateWeeklyStreak(workoutDates),
+            foodDaysThisWeek = foodThisWeek,
+            exerciseDaysThisWeek = workoutThisWeek
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = StreakState()
+    )
+
     sealed interface DownloadState {
         data object NotStarted : DownloadState
         data object Downloading : DownloadState
@@ -160,6 +252,71 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
             ex = th.id
         }
      }
-    //
+
+    private fun calculateCurrentStreak(dates: List<String>): Int {
+        if (dates.isEmpty()) return 0
+        val formatter = DateTimeFormatter.ISO_LOCAL_DATE
+        val parsedDates = dates.mapNotNull {
+            runCatching { LocalDate.parse(it, formatter) }.getOrNull()
+        }.distinct().sortedDescending()
+
+        if (parsedDates.isEmpty()) return 0
+
+        val today = LocalDate.now()
+        val yesterday = today.minusDays(1)
+
+        // If the latest log is older than yesterday, the streak is broken.
+        if (parsedDates.first() < yesterday) return 0
+
+        var streak = 1
+        var expectedDate = parsedDates.first().minusDays(1)
+
+        for (i in 1 until parsedDates.size) {
+            if (parsedDates[i] == expectedDate) {
+                streak++
+                expectedDate = expectedDate.minusDays(1)
+            } else if (parsedDates[i] < expectedDate) {
+                break // Gap found
+            }
+        }
+        return streak
+    }
+
+    private fun calculateWeeklyStreak(dates: List<String>): Int {
+        if (dates.isEmpty()) return 0
+        val formatter = DateTimeFormatter.ISO_LOCAL_DATE
+
+        // Map each date to the Monday of its week, then remove duplicates
+        val weekStarts = dates.mapNotNull { dateStr ->
+            runCatching { LocalDate.parse(dateStr, formatter) }.getOrNull()
+        }.map { date ->
+            date.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        }.distinct().sortedDescending()
+
+        if (weekStarts.isEmpty()) return 0
+
+        val today = LocalDate.now()
+        val currentWeekStart = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val lastWeekStart = currentWeekStart.minusWeeks(1)
+
+        // If the most recent workout was before last week, the streak is broken.
+        // (We allow last week so the streak doesn't break on a Monday morning
+        // before the user has had a chance to work out this week)
+        if (weekStarts.first() < lastWeekStart) return 0
+
+        var streak = 1
+        var expectedWeekStart = weekStarts.first().minusWeeks(1)
+
+        for (i in 1 until weekStarts.size) {
+            if (weekStarts[i] == expectedWeekStart) {
+                streak++
+                expectedWeekStart = expectedWeekStart.minusWeeks(1)
+            } else if (weekStarts[i] < expectedWeekStart) {
+                break // Gap found (missed a week)
+            }
+        }
+        return streak
+    }
+        //
 }
 

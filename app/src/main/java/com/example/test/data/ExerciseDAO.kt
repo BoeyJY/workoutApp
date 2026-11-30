@@ -147,5 +147,11 @@ interface ExerciseDao {
     fun getSetsPerMuscle(startDate: String): Flow<List<MuscleSetCount>>
 
 
+    @Query("SELECT DISTINCT date FROM workoutSessions ORDER BY date DESC")
+    fun getDistinctWorkoutDates(): Flow<List<String>>
+
+    @Query("SELECT COUNT(*) FROM sessionSets")
+    fun getTotalSetsCount(): Flow<Int>
+
 }
 

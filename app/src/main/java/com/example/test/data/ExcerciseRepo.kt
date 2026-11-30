@@ -191,6 +191,11 @@ class ExerciseRepo(private val context: Context) {
     fun getSetsPerMuscle(startDate: String): Flow<List<MuscleSetCount>> =
         dao.getSetsPerMuscle(startDate)
 
+    fun getDistinctWorkoutDates(): Flow<List<String>> =
+        dao.getDistinctWorkoutDates()
+
+    fun getTotalSetsCount(): Flow<Int> =
+        dao.getTotalSetsCount()
 
     // del later
     suspend fun getExerciseByName(name: String): Exercise{

@@ -24,7 +24,8 @@ fun BotNavBar(
     NavigationBar {
         val items = listOf(
             NavigationItem(
-                route = "HomePage",
+//                route = "HomePage",
+                route = "GoalHomePage",
                 icon = "⌂",
                 label = "Home",
                 iconSize = 24.sp

@@ -161,6 +161,13 @@ interface NutritionDAO{
     @Upsert
     suspend fun upsertProfile(profile: UserProfile)
 
+
+    @Query("SELECT DISTINCT date FROM logged_foods ORDER BY date DESC")
+    fun getDistinctFoodLogDates(): Flow<List<String>>
+
+    @Query("SELECT COUNT(*) FROM logged_foods")
+    fun getTotalFoodLogsCount(): Flow<Int>
+
 }
 
 

@@ -493,4 +493,11 @@ class NutritionRepo(private val context: Context,
         dao.upsertWeight(log)
     }
 
+    fun getDistinctFoodLogDates(): Flow<List<String>> =
+        dao.getDistinctFoodLogDates()
+
+
+    fun getTotalFoodLogsCount(): Flow<Int> =
+        dao.getTotalFoodLogsCount()
+
     }
