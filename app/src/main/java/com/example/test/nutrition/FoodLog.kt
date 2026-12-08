@@ -55,6 +55,7 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
+import com.example.test.BotNavBar
 import com.example.test.data.ExerciseViewModel
 //import com.example.test.data.NutrtionData.DbState
 import com.example.test.data.NutrtionData.NutritionViewModel
@@ -102,6 +103,12 @@ fun FoodLog(viewModel: NutritionViewModel = viewModel(),
     Scaffold(
         topBar = {
             topBar("Nutrition")
+        },
+        bottomBar = {
+            BotNavBar(
+                navController = navController,
+                currentRoute = "FoodLog?navDate={navDate}"
+            )
         }
     ) { innerPadding ->
 

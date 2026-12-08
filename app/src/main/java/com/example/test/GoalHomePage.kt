@@ -59,6 +59,12 @@ fun GoalHomePage(viewModel: DownloadViewModel = viewModel(),
     Scaffold(
         topBar = {
             topBar("Home")
+        },
+        bottomBar = {
+            BotNavBar(
+                navController = navController,
+                currentRoute = "GoalHomePage"
+            )
         }
     )
     { innerPadding ->

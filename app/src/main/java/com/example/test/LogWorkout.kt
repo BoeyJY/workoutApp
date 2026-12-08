@@ -132,6 +132,12 @@ fun LogWorkout(viewModel: ExerciseViewModel = viewModel(),
                     onClick = dropUnlessResumed{ navController.navigate("CalendarScreen") }
                 )
             }
+        },
+        bottomBar = {
+            BotNavBar(
+                navController = navController,
+                currentRoute = "LogWorkout?navDate={navDate}"
+            )
         }
     ) { innerPadding ->
         Column(

@@ -11,7 +11,25 @@ import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Coffee
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Fastfood
+import androidx.compose.material.icons.filled.LocalDining
+import androidx.compose.material.icons.filled.Restaurant
+import androidx.compose.material.icons.filled.RunCircle
+import androidx.compose.material.icons.filled.Scale
+import androidx.compose.material.icons.filled.SportsGymnastics
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Fastfood
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LocalDining
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.RunCircle
+import androidx.compose.material.icons.outlined.Scale
+import androidx.compose.material.icons.outlined.SportsGymnastics
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.TextUnit
 import androidx.navigation.NavController
 
@@ -21,32 +39,39 @@ fun BotNavBar(
     navController: NavController,
     currentRoute: String?
 ) {
+
+    val baseRoute = currentRoute?.substringBefore('?')
+
     NavigationBar {
         val items = listOf(
             NavigationItem(
 //                route = "HomePage",
                 route = "GoalHomePage",
-                icon = "⌂",
-                label = "Home",
-                iconSize = 24.sp
+                selectedIcon = Icons.Filled.Home,
+                unselectedIcon = Icons.Outlined.Home,
+                label = "Home"
+//                ,iconSize = 24.sp
             ),
             NavigationItem(
                 route = "LogWorkout",
-                icon = "●",
-                label = "Workouts",
-                iconSize = 22.sp
+                selectedIcon = Icons.Filled.RunCircle,
+                unselectedIcon = Icons.Outlined.RunCircle,
+                label = "Workouts"
+//                ,iconSize = 22.sp
             ),
             NavigationItem(
                 route = "FoodLog",
-                icon = "⚙",
-                label = "Nutrition",
-                iconSize = 20.sp
+                selectedIcon = Icons.Filled.Scale,
+                unselectedIcon = Icons.Outlined.Scale,
+                label = "Nutrition"
+//                ,iconSize = 20.sp
             )
         )
 
         items.forEach { item ->
+            val selected = baseRoute == item.route
             NavigationBarItem(
-                selected = currentRoute == item.route,
+                selected = selected,
                 onClick = {
                     navController.navigate(item.route) {
                         // Pop up to the start destination to avoid stacking
@@ -60,9 +85,10 @@ fun BotNavBar(
                     }
                 },
                 icon = {
-                    Text(
-                        text = item.icon,
-                        fontSize = item.iconSize
+                    Icon(
+                        imageVector = if (selected) item.selectedIcon
+                        else item.unselectedIcon,
+                        contentDescription = item.label
                     )
                 },
                 label = {
@@ -75,7 +101,7 @@ fun BotNavBar(
 
 data class NavigationItem(
     val route: String,
-    val icon: String,
-    val label: String,
-    val iconSize: TextUnit
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val label: String
 )

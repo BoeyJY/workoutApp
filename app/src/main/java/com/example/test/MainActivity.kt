@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.test.nutrition.FoodAdd
@@ -44,19 +45,35 @@ fun MainScreen() {
 
     val SCREEN_TRANSITION_MILLIS = 500
 
-    Scaffold(
-        bottomBar = {
-            BotNavBar(
-                navController = navController,
-                currentRoute = navController.currentBackStackEntry?.destination?.route
-            )
-        }
-    ) { innerPadding ->
+//    val botNavRoutes = setOf(
+//        "HomePage",
+//        "GoalHomePage",
+//        "LogWorkout?navDate={navDate}",
+//        "FoodLog?navDate={navDate}"
+//    )
+//    val currentRoute = navController
+//        .currentBackStackEntryAsState()
+//        .value
+//        ?.destination
+//        ?.route
+
+//    Scaffold(
+//        bottomBar = {
+//            if (currentRoute in botNavRoutes) {
+//                BotNavBar(
+//                    navController = navController,
+//                    currentRoute = currentRoute
+//                )
+//            }
+//        }
+//    ) { innerPadding ->
         NavHost(
             navController = navController,
 //            startDestination = "HomePage",
             startDestination = "GoalHomePage",
-            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            modifier = Modifier.fillMaxSize()
+//                .padding(innerPadding)
+            ,
             enterTransition = { slideIntoContainer(
                 AnimatedContentTransitionScope.SlideDirection.Start, tween(
                     SCREEN_TRANSITION_MILLIS
@@ -227,4 +244,4 @@ fun MainScreen() {
             }
         }
     }
-}
+//}
