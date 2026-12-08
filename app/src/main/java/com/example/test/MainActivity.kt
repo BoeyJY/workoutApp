@@ -4,7 +4,14 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 //import androidx.compose.material.icons.Icons
@@ -39,9 +46,28 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private val tabOrder = listOf(
+//    "HomePage",
+    "GoalHomePage",
+    "LogWorkout?navDate={navDate}",
+    "FoodLog?navDate={navDate}"
+)
+
+private val tabRoute = setOf(
+//    "HomePage",
+    "GoalHomePage",
+    "LogWorkout?navDate={navDate}",
+    "FoodLog?navDate={navDate}"
+)
+
+private fun crossesTabBoundary(from: String?, to: String?): Boolean =
+    (from in tabRoute) != (to in tabRoute)
+
 @Composable
 fun MainScreen() {
     val navController = rememberNavController()
+
+
 
     val SCREEN_TRANSITION_MILLIS = 500
 
@@ -67,33 +93,150 @@ fun MainScreen() {
 //            }
 //        }
 //    ) { innerPadding ->
-        NavHost(
+    NavHost(
             navController = navController,
 //            startDestination = "HomePage",
             startDestination = "GoalHomePage",
             modifier = Modifier.fillMaxSize()
 //                .padding(innerPadding)
             ,
-            enterTransition = { slideIntoContainer(
-                AnimatedContentTransitionScope.SlideDirection.Start, tween(
-                    SCREEN_TRANSITION_MILLIS
-                )
-            ) },
-            exitTransition = { slideOutOfContainer(
-                AnimatedContentTransitionScope.SlideDirection.Start, tween(
-                    SCREEN_TRANSITION_MILLIS
-                )
-            ) },
-            popEnterTransition = { slideIntoContainer(
-                AnimatedContentTransitionScope.SlideDirection.End, tween(
-                    SCREEN_TRANSITION_MILLIS
-                )
-            ) },
-            popExitTransition = { slideOutOfContainer(
-                AnimatedContentTransitionScope.SlideDirection.End, tween(
-                    SCREEN_TRANSITION_MILLIS
-                )
-            ) }
+            enterTransition = {
+                val from = initialState.destination.route
+                val to   = targetState.destination.route
+                when {
+                    from == null || from == to -> EnterTransition.None
+                    (from in tabRoute) != (to in tabRoute) ->
+                        scaleIn(tween(SCREEN_TRANSITION_MILLIS), initialScale = 0.9f) +
+                                fadeIn(tween(SCREEN_TRANSITION_MILLIS))
+
+                    else -> {
+                        val initial = tabOrder.indexOf(from)
+                        val target = tabOrder.indexOf(to)
+                        if (initial != -1 && target != -1) {
+                            if (target > initial) {
+                                slideIntoContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.Left,
+                                    tween(SCREEN_TRANSITION_MILLIS)
+                                )
+                            } else {
+                                slideIntoContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.Right,
+                                    tween(SCREEN_TRANSITION_MILLIS)
+                                )
+                            }
+                        } else {
+                            // Default for non-tab screens
+                            slideIntoContainer(
+                                AnimatedContentTransitionScope.SlideDirection.Start,
+                                tween(SCREEN_TRANSITION_MILLIS)
+                            )
+                        }
+                    }
+                }
+            },
+
+            exitTransition = {
+                val from = initialState.destination.route
+                val to   = targetState.destination.route
+                when {
+                    from == null || from == to -> ExitTransition.None
+                    (from in tabRoute) != (to in tabRoute) ->
+                        scaleOut(tween(SCREEN_TRANSITION_MILLIS), targetScale = 0.9f) +
+                                fadeOut(tween(SCREEN_TRANSITION_MILLIS))
+
+                    else -> {
+                        val initial = tabOrder.indexOf(from)
+                        val target = tabOrder.indexOf(to)
+                        if (initial != -1 && target != -1) {
+                            if (target > initial) {
+                                slideOutOfContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.Left,
+                                    tween(SCREEN_TRANSITION_MILLIS)
+                                )
+                            } else {
+                                slideOutOfContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.Right,
+                                    tween(SCREEN_TRANSITION_MILLIS)
+                                )
+                            }
+                        } else {
+                            // Default for non-tab screens
+                            slideOutOfContainer(
+                                AnimatedContentTransitionScope.SlideDirection.Start,
+                                tween(SCREEN_TRANSITION_MILLIS)
+                            )
+                        }
+                    }
+                }
+            },
+            popEnterTransition = {
+                val from = initialState.destination.route
+                val to   = targetState.destination.route
+                when {
+                    from == null || from == to -> EnterTransition.None
+                    (from in tabRoute) != (to in tabRoute) ->
+                        scaleIn(tween(SCREEN_TRANSITION_MILLIS), initialScale = 0.9f) +
+                                fadeIn(tween(SCREEN_TRANSITION_MILLIS))
+
+                    else -> {
+                        val initial = tabOrder.indexOf(from)
+                        val target = tabOrder.indexOf(to)
+                        if (initial != -1 && target != -1) {
+                            if (target > initial) {
+                                slideIntoContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.Left,
+                                    tween(SCREEN_TRANSITION_MILLIS)
+                                )
+                            } else {
+                                slideIntoContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.Right,
+                                    tween(SCREEN_TRANSITION_MILLIS)
+                                )
+                            }
+                        } else {
+                            // Default for non-tab screens
+                            slideIntoContainer(
+                                AnimatedContentTransitionScope.SlideDirection.End,
+                                tween(SCREEN_TRANSITION_MILLIS)
+                            )
+                        }
+                    }
+                }
+            },
+            popExitTransition = {
+                val from = initialState.destination.route
+                val to   = targetState.destination.route
+                when {
+                    from == null || from == to -> ExitTransition.None
+                    (from in tabRoute) != (to in tabRoute) ->
+                        scaleOut(tween(SCREEN_TRANSITION_MILLIS), targetScale = 0.9f) +
+                                fadeOut(tween(SCREEN_TRANSITION_MILLIS))
+
+                    else -> {
+                        val initial = tabOrder.indexOf(from)
+                        val target = tabOrder.indexOf(to)
+                        if (initial != -1 && target != -1) {
+                            if (target > initial) {
+                                slideOutOfContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.Left,
+                                    tween(SCREEN_TRANSITION_MILLIS)
+                                )
+                            } else {
+                                slideOutOfContainer(
+                                    AnimatedContentTransitionScope.SlideDirection.Right,
+                                    tween(SCREEN_TRANSITION_MILLIS)
+                                )
+                            }
+                        } else {
+                            // Default for non-tab screens
+                            slideOutOfContainer(
+                                AnimatedContentTransitionScope.SlideDirection.End,
+                                tween(SCREEN_TRANSITION_MILLIS)
+                            )
+                        }
+                    }
+                }
+            }
         ) {
             composable("HomePage") {
                 HomePage()
