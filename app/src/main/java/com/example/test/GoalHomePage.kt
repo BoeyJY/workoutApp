@@ -58,7 +58,7 @@ fun GoalHomePage(viewModel: DownloadViewModel = viewModel(),
 
     Scaffold(
         topBar = {
-            topBar("Home")
+            topBar()
         },
         bottomBar = {
             BotNavBar(
@@ -80,7 +80,7 @@ fun GoalHomePage(viewModel: DownloadViewModel = viewModel(),
 
 
             Text(
-                text = "Hello! 👋",
+                text = "Hello!",
                 fontSize = 28.sp,
                 fontWeight = FontWeight.Bold
             )

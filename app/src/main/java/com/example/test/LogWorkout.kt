@@ -60,6 +60,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CommentBank
 import androidx.compose.material.icons.filled.CopyAll
@@ -125,13 +126,27 @@ fun LogWorkout(viewModel: ExerciseViewModel = viewModel(),
 
     Scaffold(
         topBar = {
-            topBar("Workouts"){
-                TopBarIcon(
-                    imageVector = Icons.Default.CalendarMonth,
-                    contentDescription = "Calendar",
-                    onClick = dropUnlessResumed{ navController.navigate("CalendarScreen") }
-                )
-            }
+            topBar(
+                leftIcon = {
+                    TopBarIcon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = "Calendar",
+                        onClick = dropUnlessResumed{ navController.navigate("CalendarScreen") }
+                    )
+                },
+                actions = {
+                    TopBarIcon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add Exercise",
+                        onClick = dropUnlessResumed{
+                            val date = SimpleDateFormat(
+                                "yyyy-MM-dd"
+                            ).format(date.time)
+                            navController.navigate("ExerciseList/$date")
+                        }
+                    )
+                }
+            )
         },
         bottomBar = {
             BotNavBar(
@@ -298,13 +313,70 @@ fun LogWorkout(viewModel: ExerciseViewModel = viewModel(),
                             }
                         }
                     }
+//                    Column(
+//                        modifier =
+//                            if (sets.isEmpty()) {
+//                                Modifier.align(Alignment.Center)
+//                            } else {
+//                                Modifier.align(Alignment.BottomEnd)
+//                            },
+//                        horizontalAlignment = Alignment.CenterHorizontally,
+//                        verticalArrangement = Arrangement.spacedBy(12.dp)
+//                    ) {
+//                        Button(
+//                            onClick = dropUnlessResumed {
+//                                val date = SimpleDateFormat(
+//                                    "yyyy-MM-dd"
+//                                ).format(date.time)
+//                                navController.navigate("ExerciseList/$date")
+//                            },
+//                            modifier = if (sets.isEmpty()) {
+//                                Modifier
+////                                .align(Alignment.Center)
+//                                    .size(80.dp)
+//                            } else {
+//                                Modifier
+////                                .align(Alignment.BottomEnd)
+//                                    .padding(16.dp)
+//                                    .size(64.dp)
+//                            },
+//                            shape = CircleShape
+//                        ) {
+//                            Text(
+//                                text = "+",
+//                                fontSize = if (sets.isEmpty()) 32.sp else 28.sp
+//                            )
+//                        }
+//                        if (sets.isEmpty()) {
+//                            OutlinedButton(
+//                                onClick = dropUnlessResumed {
+//                                    val date = SimpleDateFormat(
+//                                        "yyyy-MM-dd"
+//                                    ).format(date.time)
+//                                    navController.navigate("CalendarScreen?navDate=$date&copy=${true}")
+//                                },
+//                                modifier =
+//                                    Modifier
+//                                        .size(80.dp),
+//                                shape = CircleShape,
+//                                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
+//                                colors = ButtonDefaults.outlinedButtonColors(
+//                                    containerColor = MaterialTheme.colorScheme.primary,
+//                                    contentColor = Color.White
+//                                ),
+//                                contentPadding = PaddingValues(0.dp)
+//                            ) {
+//                                Icon(
+//                                    imageVector = Icons.Default.CopyAll,
+//                                    contentDescription = "Copy previous workout",
+//                                    tint = Color.White
+//                                )
+//                            }
+//                        }
+//                    }
+                if (sets.isEmpty()) {
                     Column(
-                        modifier =
-                            if (sets.isEmpty()) {
-                                Modifier.align(Alignment.Center)
-                            } else {
-                                Modifier.align(Alignment.BottomEnd)
-                            },
+                        modifier = Modifier.align(Alignment.Center),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
@@ -315,24 +387,15 @@ fun LogWorkout(viewModel: ExerciseViewModel = viewModel(),
                                 ).format(date.time)
                                 navController.navigate("ExerciseList/$date")
                             },
-                            modifier = if (sets.isEmpty()) {
-                                Modifier
-//                                .align(Alignment.Center)
-                                    .size(80.dp)
-                            } else {
-                                Modifier
-//                                .align(Alignment.BottomEnd)
-                                    .padding(16.dp)
-                                    .size(64.dp)
-                            },
+                            modifier =
+                                Modifier.size(80.dp),
                             shape = CircleShape
                         ) {
                             Text(
                                 text = "+",
-                                fontSize = if (sets.isEmpty()) 32.sp else 28.sp
+                                fontSize = 32.sp
                             )
                         }
-                        if (sets.isEmpty()) {
                             OutlinedButton(
                                 onClick = dropUnlessResumed {
                                     val date = SimpleDateFormat(
@@ -359,6 +422,8 @@ fun LogWorkout(viewModel: ExerciseViewModel = viewModel(),
                             }
                         }
                     }
+
+
                 }
             }
 

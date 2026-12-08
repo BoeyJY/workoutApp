@@ -46,6 +46,9 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+// 4 places to change homepages
+// the list and set down here, the startDestination in the navHost
+// and the BotNavBar.kt navigation item
 private val tabOrder = listOf(
 //    "HomePage",
     "GoalHomePage",
@@ -71,28 +74,6 @@ fun MainScreen() {
 
     val SCREEN_TRANSITION_MILLIS = 500
 
-//    val botNavRoutes = setOf(
-//        "HomePage",
-//        "GoalHomePage",
-//        "LogWorkout?navDate={navDate}",
-//        "FoodLog?navDate={navDate}"
-//    )
-//    val currentRoute = navController
-//        .currentBackStackEntryAsState()
-//        .value
-//        ?.destination
-//        ?.route
-
-//    Scaffold(
-//        bottomBar = {
-//            if (currentRoute in botNavRoutes) {
-//                BotNavBar(
-//                    navController = navController,
-//                    currentRoute = currentRoute
-//                )
-//            }
-//        }
-//    ) { innerPadding ->
     NavHost(
             navController = navController,
 //            startDestination = "HomePage",
@@ -239,7 +220,7 @@ fun MainScreen() {
             }
         ) {
             composable("HomePage") {
-                HomePage()
+                HomePage(navController = navController)
             }
 
             composable("GoalHomePage") {

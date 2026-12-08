@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
 import androidx.room.Room
 import com.example.test.data.MuscleSetCount
 import com.example.test.data.NutrtionData.Food
@@ -120,12 +121,19 @@ import kotlin.math.sqrt
 
 
 @Composable
-fun HomePage(viewModel: DownloadViewModel = viewModel()) {
+fun HomePage(viewModel: DownloadViewModel = viewModel(),
+             navController: NavController) {
 
 
     Scaffold(
         topBar = {
-            topBar("Home")
+            topBar()
+        },
+        bottomBar = {
+            BotNavBar(
+                navController = navController,
+                currentRoute = "HomePage"
+            )
         }
     )
     { innerPadding ->
@@ -155,7 +163,7 @@ fun HomePage(viewModel: DownloadViewModel = viewModel()) {
 
 
                 Text(
-                    text = "Hello! 👋",
+                    text = "Hello!",
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -1056,12 +1064,4 @@ private fun WeightLineChart(
         scrollState = rememberVicoScrollState(scrollEnabled = false),
         modifier = modifier
     )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun HomePagePreview() {
-    MaterialTheme {
-        HomePage()
-    }
 }

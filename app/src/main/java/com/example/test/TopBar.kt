@@ -36,11 +36,11 @@ import androidx.navigation.compose.rememberNavController
 
 @Composable
 fun topBar(
-    title: String,
+    title: String? = null,
     modifier: Modifier = Modifier,
     onBackClick: (() -> Unit)? = null,
 //    calendar: Boolean = false,
-//    navController: NavController? = null
+    leftIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
             Surface(
@@ -54,20 +54,26 @@ fun topBar(
                         .height(64.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (onBackClick != null) {
+                    if (leftIcon != null) {
+                        leftIcon()
+                    }
+                    else if (onBackClick != null) {
                         TopBarIcon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                             onClick = onBackClick
                         )
                     }
-                    Text(
-                        text = title,
-                        modifier = Modifier.padding(horizontal = 20.dp),
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+
+                    if (!title.isNullOrEmpty()) {
+                        Text(
+                            text = title,
+                            modifier = Modifier.padding(horizontal = 20.dp),
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
 
                     Spacer(modifier = Modifier.weight(1f))
 

@@ -56,6 +56,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.test.BotNavBar
+import com.example.test.TopBarIcon
 import com.example.test.data.ExerciseViewModel
 //import com.example.test.data.NutrtionData.DbState
 import com.example.test.data.NutrtionData.NutritionViewModel
@@ -102,7 +103,18 @@ fun FoodLog(viewModel: NutritionViewModel = viewModel(),
 
     Scaffold(
         topBar = {
-            topBar("Nutrition")
+            topBar(actions = {
+                TopBarIcon(
+                    imageVector = Icons.Default.Add,
+                    contentDescription = "Add Exercise",
+                    onClick = dropUnlessResumed{
+                        val date = SimpleDateFormat(
+                            "yyyy-MM-dd"
+                        ).format(date.time)
+                        navController.navigate("FoodList/$date")
+                    }
+                )
+            })
         },
         bottomBar = {
             BotNavBar(
@@ -290,24 +302,24 @@ fun FoodLog(viewModel: NutritionViewModel = viewModel(),
                         }
                     }
                 }
-                Button(
-                    onClick = dropUnlessResumed {
-                        val date = SimpleDateFormat(
-                            "yyyy-MM-dd"
-                        ).format(date.time)
-                        navController.navigate("FoodList/$date")
-                    },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(16.dp)
-                        .size(64.dp),
-                    shape = CircleShape
-                ) {
-                    Text(
-                        text = "+",
-                        fontSize = 28.sp
-                    )
-                }
+//                Button(
+//                    onClick = dropUnlessResumed {
+//                        val date = SimpleDateFormat(
+//                            "yyyy-MM-dd"
+//                        ).format(date.time)
+//                        navController.navigate("FoodList/$date")
+//                    },
+//                    modifier = Modifier
+//                        .align(Alignment.BottomEnd)
+//                        .padding(16.dp)
+//                        .size(64.dp),
+//                    shape = CircleShape
+//                ) {
+//                    Text(
+//                        text = "+",
+//                        fontSize = 28.sp
+//                    )
+//                }
             }
         }
     }
