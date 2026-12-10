@@ -63,8 +63,6 @@ private val tabRoute = setOf(
     "FoodLog?navDate={navDate}"
 )
 
-private fun crossesTabBoundary(from: String?, to: String?): Boolean =
-    (from in tabRoute) != (to in tabRoute)
 
 @Composable
 fun MainScreen() {

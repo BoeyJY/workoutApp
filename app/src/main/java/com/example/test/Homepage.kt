@@ -127,6 +127,7 @@ fun HomePage(viewModel: DownloadViewModel = viewModel(),
              navController: NavController) {
 
 
+
     Scaffold(
         topBar = {
             topBar(actions = {
@@ -149,11 +150,12 @@ fun HomePage(viewModel: DownloadViewModel = viewModel(),
 
 //        val macros by viewModel.dailyMacros.collectAsStateWithLifecycle()
         val state by viewModel.dashboard.collectAsStateWithLifecycle()
+        val goal by viewModel.activeGoal.collectAsStateWithLifecycle()
         val pagerItems = listOf(
-            MacroCardData("Calories", state.macros.cal,     2_000f, Color(0xFF7EC8D3)),
-            MacroCardData("Carbs",    state.macros.carb,    250f,   Color(0xFFFF9800)),
-            MacroCardData("Protein",  state.macros.protein, 160f,   Color(0xFF4CAF50)),
-            MacroCardData("Fat",      state.macros.fat,     80f,    Color(0xFF2196F3))
+            MacroCardData("Calories", state.macros.cal, goal?.calories, Color(0xFF7EC8D3)),
+            MacroCardData("Carbs",    state.macros.carb, goal?.carbsG,   Color(0xFFFF9800)),
+            MacroCardData("Protein",  state.macros.protein, goal?.proteinG,   Color(0xFF4CAF50)),
+            MacroCardData("Fat",      state.macros.fat, goal?.fatG,    Color(0xFF2196F3))
         )
 
         val recent by viewModel.recentWeights.collectAsStateWithLifecycle()
@@ -202,51 +204,6 @@ fun HomePage(viewModel: DownloadViewModel = viewModel(),
                 )}
             }
 
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Text(
-                text = "Quick Actions",
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Quick action cards
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-
-                QuickActionCard(
-                    title = "Action 1",
-                    modifier = Modifier.weight(1f)
-                )
-
-                QuickActionCard(
-                    title = "Action 2",
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-
-                QuickActionCard(
-                    title = "Action 3",
-                    modifier = Modifier.weight(1f)
-                )
-
-                QuickActionCard(
-                    title = "Action 4",
-                    modifier = Modifier.weight(1f)
-                )
-            }
         }
     }
 
@@ -348,41 +305,11 @@ fun HomePage(viewModel: DownloadViewModel = viewModel(),
     }
 }
 
-@Composable
-fun QuickActionCard(
-    title: String,
-    modifier: Modifier = Modifier
-) {
-
-    Card(
-        modifier = modifier.height(100.dp),
-        shape = RoundedCornerShape(16.dp),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
-        )
-    ) {
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            contentAlignment = Alignment.Center
-        ) {
-
-            Text(
-                text = title,
-                fontWeight = FontWeight.Medium,
-                fontSize = 16.sp
-            )
-        }
-    }
-}
-
 
 data class MacroCardData(
     val label: String,
     val current: Float,
-    val goal: Float,
+    val goal: Float?,
     val color: Color
 )
 
@@ -485,7 +412,12 @@ fun SemiCircleMacroCard(data: MacroCardData) {
             Spacer(modifier = Modifier.height(8.dp))
 
             // Custom Semi-Circle Gauge
-            val progress = (data.current / data.goal).coerceIn(0f, 1f)
+            val hasGoal = data.goal != null && data.goal > 0f
+            val progress = if (hasGoal) {
+                (data.current / data.goal).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
             val backgroundColor = data.color.copy(alpha = 0.2f)
 
             Box(
@@ -507,19 +439,25 @@ fun SemiCircleMacroCard(data: MacroCardData) {
                         style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                     )
                     // Progress Arc
-                    drawArc(
-                        color = data.color,
-                        startAngle = 180f,
-                        sweepAngle = 180f * progress,
-                        useCenter = false,
-                        topLeft = Offset(strokeWidth / 2, strokeWidth / 2),
-                        size = Size(size.width - strokeWidth, size.height * 2 - strokeWidth),
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                    )
+                    if (hasGoal) {
+                        drawArc(
+                            color = data.color,
+                            startAngle = 180f,
+                            sweepAngle = 180f * progress,
+                            useCenter = false,
+                            topLeft = Offset(strokeWidth / 2, strokeWidth / 2),
+                            size = Size(size.width - strokeWidth, size.height * 2 - strokeWidth),
+                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        )
+                    }
                 }
                 // Text overlay
                 Text(
-                    text = "${data.current.toInt()} / ${data.goal.toInt()}",
+                    text = if (hasGoal) {
+                        "${data.current.toInt()} / ${data.goal.toInt()}"
+                    } else {
+                        "${data.current.toInt()}"
+                    },
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(top = 40.dp) // Adjust for arc
