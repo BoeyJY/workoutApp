@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowCircleDown
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Warning
@@ -77,6 +78,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.room.Room
@@ -127,7 +129,13 @@ fun HomePage(viewModel: DownloadViewModel = viewModel(),
 
     Scaffold(
         topBar = {
-            topBar()
+            topBar(actions = {
+                TopBarIcon(
+                    imageVector = Icons.Default.Calculate,
+                    contentDescription = "Calculate Goals",
+                    onClick = dropUnlessResumed { navController.navigate("MacroCalc") }
+                )
+            })
         },
         bottomBar = {
             BotNavBar(

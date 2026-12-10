@@ -463,13 +463,3 @@ fun SetRow(
     }
 }
 
-
-
-@Preview(showBackground = true)
-@Composable
-fun ExerciseAddPreview() {
-    val navController = rememberNavController()
-    MaterialTheme {
-        ExerciseAdd(date = "2026-09-30", exerciseName = "push up", navController = navController)
-    }
-}

@@ -12,6 +12,8 @@ import com.example.test.data.ExerciseRepo
 import com.example.test.data.MuscleSetCount
 import com.example.test.data.NutrtionData.DailyMacros
 import com.example.test.data.NutrtionData.NutritionRepo
+import com.example.test.data.NutrtionData.NutritionViewModel
+import com.example.test.data.NutrtionData.UserGoal
 import com.example.test.data.NutrtionData.WeightLog
 import com.example.test.data.WeeklyVolume
 import kotlinx.coroutines.flow.Flow
@@ -317,6 +319,13 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
         }
         return streak
     }
+
+    val activeGoal: StateFlow<UserGoal?> = nutritionRepo.getActiveGoal()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
         //
 }
 

@@ -364,7 +364,12 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-
+    val activeGoal: StateFlow<UserGoal?> = repo.getActiveGoal()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
 
 
 }

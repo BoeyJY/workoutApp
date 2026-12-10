@@ -20,7 +20,7 @@ import java.io.File
     WeightLog::class,
     UserGoal::class,
     UserProfile::class
-], version = 8, exportSchema = false)
+], version = 9, exportSchema = false)
 
 abstract class FoodDB : RoomDatabase(){
     abstract fun NutritionDAO() : NutritionDAO
@@ -31,49 +31,12 @@ abstract class FoodDB : RoomDatabase(){
 
 fun getInstance(context: Context): FoodDB =
     return INSTANCE?: synchronized(this){
-//        val MIGRATION_6_8 = object : Migration(6, 8) {
-//            override fun migrate(db: SupportSQLiteDatabase) {
-//                db.execSQL("""
-//            CREATE TABLE IF NOT EXISTS `weightLog` (
-//                `date` TEXT NOT NULL,
-//                `weight` REAL NOT NULL,
-//                `createdAt` INTEGER NOT NULL,
-//                PRIMARY KEY(`date`)
-//            )
-//        """.trimIndent())
-//
-//                // ── user_goals ───────────────────────────────────────────
-//                db.execSQL("""
-//            CREATE TABLE IF NOT EXISTS `userGoal` (
-//                `id` INTEGER NOT NULL,
-//                `date` TEXT NOT NULL,
-//                `mode` TEXT NOT NULL,
-//                `calories` REAL,
-//                `proteinPct` REAL,
-//                `carbsPct` REAL,
-//                `fatPct` REAL,
-//                `proteinG` REAL,
-//                `carbsG` REAL,
-//                `fatG` REAL,
-//                `activityLevel` TEXT,
-//                `goalType` TEXT,
-//                `createdAt` INTEGER NOT NULL,
-//                PRIMARY KEY(`id`)
-//            )
-//        """.trimIndent())
-//
-//                // ── user_profile ─────────────────────────────────────────
-//                db.execSQL("""
-//            CREATE TABLE IF NOT EXISTS `userProfile` (
-//                `id` INTEGER NOT NULL,
-//                `height` REAL,
-//                `birthYear` INTEGER,
-//                `sex` TEXT,
-//                PRIMARY KEY(`id`)
-//            )
-//        """.trimIndent())
-//            }
-//        }
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `userGoal` ADD COLUMN `targetWeight` REAL")
+                db.execSQL("ALTER TABLE `userGoal` ADD COLUMN `targetDate` TEXT")
+            }
+        }
 //                val dbFile = context.getDatabasePath("lethio-food-db.sqlite")
         val instance = Room.databaseBuilder(
             context.applicationContext,
@@ -82,7 +45,7 @@ fun getInstance(context: Context): FoodDB =
         )
 //            .fallbackToDestructiveMigration(true)
 //            .createFromAsset("lethio_db.sqlite")
-//            .addMigrations(MIGRATION_6_8)
+            .addMigrations(MIGRATION_8_9)
             .build()
         INSTANCE = instance
         instance

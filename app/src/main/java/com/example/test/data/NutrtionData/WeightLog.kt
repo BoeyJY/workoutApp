@@ -36,7 +36,8 @@ data class UserGoal(
     // AUTO_TDEE only
     val activityLevel: String? = null,                 // "sedentary" | "light" | "moderate" | "active" | "very_active"
     val goalType: String? = null,                      // "LOSS" | "MAINTAIN" | "GAIN"
-
+    val targetWeight: Float? = null,
+    val targetDate: String? = null,
     val createdAt: Long = System.currentTimeMillis(),
 )
 

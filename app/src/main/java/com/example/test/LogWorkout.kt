@@ -431,15 +431,3 @@ fun LogWorkout(viewModel: ExerciseViewModel = viewModel(),
         }
     }
 
-
-
-
-
-@Preview(showBackground = true)
-@Composable
-fun LogWorkoutPreview() {
-    val navController = rememberNavController()
-    MaterialTheme {
-        LogWorkout(navController = navController)
-    }
-}

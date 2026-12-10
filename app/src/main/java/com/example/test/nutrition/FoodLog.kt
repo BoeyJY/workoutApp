@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,10 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 //import androidx.compose.material.icons.filled.Home
 //import androidx.compose.material.icons.filled.Person
 //import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,9 +30,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
@@ -47,9 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLocale
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -57,7 +53,6 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.test.BotNavBar
 import com.example.test.TopBarIcon
-import com.example.test.data.ExerciseViewModel
 //import com.example.test.data.NutrtionData.DbState
 import com.example.test.data.NutrtionData.NutritionViewModel
 import com.example.test.topBar
@@ -80,6 +75,9 @@ fun FoodLog(viewModel: NutritionViewModel = viewModel(),
     var lastAppliedNavDate by rememberSaveable { mutableStateOf<String?>(null) }
     val dishes = viewModel.dishes
     val dailyMacros = viewModel.dailyMacros
+
+    val goal by viewModel.activeGoal.collectAsStateWithLifecycle()
+
     LaunchedEffect(navDate) {
         if (navDate != null && navDate != selectedDate && navDate != lastAppliedNavDate) {
             println("log Food navDate not working")
@@ -197,11 +195,39 @@ fun FoodLog(viewModel: NutritionViewModel = viewModel(),
                     .padding(16.dp)
             ) {
 
-                Text(
-                    text = "Macros",
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically // Keeps text and button vertically centered
+                ) {
+                    Text(
+                        text = "Macros",
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    IconButton(
+                        onClick = dropUnlessResumed { navController.navigate("MacroCalc") },
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .size(22.dp)
+                            .border(
+                                width = 1.dp,
+                                color = MaterialTheme.colorScheme.primary,
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                            .background(
+                                color = MaterialTheme.colorScheme.surface,
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                    ){
+                        Icon(
+                            imageVector = Icons.Default.Calculate,
+                            contentDescription = "Calculate Goals",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
 
                 Spacer(
                     modifier = Modifier.height(16.dp)
@@ -210,7 +236,7 @@ fun FoodLog(viewModel: NutritionViewModel = viewModel(),
                 MacroBar(
                     name = "Calories",
                     current = dailyMacros.cal,
-                    goal = 2000,
+                    goal = goal?.calories,
                     color = Color(0xFF7EC8D3)
                 )
 
@@ -222,7 +248,7 @@ fun FoodLog(viewModel: NutritionViewModel = viewModel(),
                 MacroBar(
                     name = "Protein",
                     current = dailyMacros.protein,
-                    goal = 160,
+                    goal = goal?.proteinG,
                     color = Color(0xFF4CAF50)
                 )
 
@@ -234,7 +260,7 @@ fun FoodLog(viewModel: NutritionViewModel = viewModel(),
                 MacroBar(
                     name = "Carbs",
                     current = dailyMacros.carb,
-                    goal = 250,
+                    goal = goal?.carbsG,
                     color = Color(0xFFFF9800)
                 )
 
@@ -246,7 +272,7 @@ fun FoodLog(viewModel: NutritionViewModel = viewModel(),
                 MacroBar(
                     name = "Fat",
                     current = dailyMacros.fat,
-                    goal = 80,
+                    goal = goal?.fatG,
                     color = Color(0xFF2196F3)
                 )
             }
@@ -366,11 +392,17 @@ fun Category(
 fun MacroBar(
     name: String,
     current: Float? = 0F,
-    goal: Int,
+    goal: Float?,
     color: Color
 ) {
-    val barColor = if(current!! > goal){Color(0xFFFF000D)}
-    else {color}
+    val currentVal = current ?: 0F
+    val goalVal = goal ?: 0F
+
+    val barColor = if (goal != null && currentVal > goalVal) {
+        Color(0xFFFF000D)
+    } else {
+        color
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth()
@@ -387,7 +419,8 @@ fun MacroBar(
             )
 
             Text(
-                text = "${String.format(LocalLocale.current.platformLocale, "%.2f",current)} / ${goal}g"
+                text = "${String.format(LocalLocale.current.platformLocale, "%.1f",currentVal)} / " +
+                        "${String.format(LocalLocale.current.platformLocale, "%.1f", goalVal)}g"
             )
         }
 
@@ -397,8 +430,11 @@ fun MacroBar(
 
         LinearProgressIndicator(
             progress = {
-                (current / goal.toFloat())
-                    .coerceIn(0f, 1f)
+                if (goal == null || goalVal <= 0F) {
+                    0f
+                } else {
+                    (currentVal / goalVal).coerceIn(0f, 1f)
+                }
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -409,12 +445,3 @@ fun MacroBar(
     }
 }
 
-
-@Preview(showBackground = true)
-@Composable
-fun FoodLogPreview() {
-    val navController = rememberNavController()
-    MaterialTheme {
-        FoodLog(navController = navController)
-    }
-}

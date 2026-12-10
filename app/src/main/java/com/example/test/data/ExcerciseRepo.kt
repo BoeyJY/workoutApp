@@ -6,6 +6,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.sqlite.db.SimpleSQLiteQuery
+import com.example.test.data.NutrtionData.UserGoal
 import com.example.test.network.NetworkModule
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -201,5 +202,6 @@ class ExerciseRepo(private val context: Context) {
     suspend fun getExerciseByName(name: String): Exercise{
         return dao.getExerciseByName(name)
     }
+
 
 }

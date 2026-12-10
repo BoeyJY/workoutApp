@@ -500,4 +500,10 @@ class NutritionRepo(private val context: Context,
     fun getTotalFoodLogsCount(): Flow<Int> =
         dao.getTotalFoodLogsCount()
 
+    suspend fun saveGoalAndProfile(goal: UserGoal, profile: UserProfile) {
+        dao.saveGoalAndProfile(goal, profile)
     }
+
+    fun getActiveGoal(): Flow<UserGoal?> = dao.getActiveGoal()
+
+}

@@ -150,7 +150,7 @@ interface NutritionDAO{
     @Query("DELETE FROM weightLog WHERE date = :date")
     suspend fun deleteWeightByDate(date: String)
 
-    @Query("SELECT * FROM userGoal ORDER BY date DESC LIMIT 1")
+    @Query("SELECT * FROM userGoal ORDER BY date DESC, createdAt Desc LIMIT 1")
     fun getActiveGoal(): Flow<UserGoal?>
 
     @Query("SELECT * FROM userProfile WHERE id = 1")
@@ -161,12 +161,21 @@ interface NutritionDAO{
     @Upsert
     suspend fun upsertProfile(profile: UserProfile)
 
+    @Transaction
+    suspend fun saveGoalAndProfile(goal: UserGoal, profile: UserProfile) {
+        upsertGoal(goal)
+        upsertProfile(profile)
+    }
+
 
     @Query("SELECT DISTINCT date FROM logged_foods ORDER BY date DESC")
     fun getDistinctFoodLogDates(): Flow<List<String>>
 
     @Query("SELECT COUNT(*) FROM logged_foods")
     fun getTotalFoodLogsCount(): Flow<Int>
+
+
+
 
 }
 

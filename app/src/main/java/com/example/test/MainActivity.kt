@@ -232,6 +232,12 @@ fun MainScreen() {
                 AchievementScreen( navController = navController)
             }
 
+            composable("MacroCalc") {
+                MacroCalc(onFinish = {navController.popBackStack()},
+                    onCancel = {navController.popBackStack()}
+                )
+            }
+
             composable("LogWorkout?navDate={navDate}",
                 arguments = listOf(navArgument("navDate") {
                     nullable = true
