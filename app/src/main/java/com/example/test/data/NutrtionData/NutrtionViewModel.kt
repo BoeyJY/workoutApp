@@ -121,6 +121,27 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
 //    val uiState: StateFlow<FoodUiState> =
 //        _uiState.asStateFlow()
 
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+    private val searchFlows: Map<FoodSource, Flow<PagingData<UsdaFood>>> =
+        FoodSource.entries.associateWith { source ->
+            query
+                .debounce(500.milliseconds)
+                .distinctUntilChanged()
+                .shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
+                .flatMapLatest { q ->
+                    when (source) {
+                        FoodSource.API ->
+                            if (q.isBlank()) flowOf(PagingData.empty())
+                            else repo.searchPaginated(q.trim())
+                        FoodSource.CACHE -> repo.getCachedPaginated(q.trim())
+                        FoodSource.USER_CREATED -> repo.getUserCreatedPaginated(q.trim())
+                    }
+                }
+                .cachedIn(viewModelScope)
+        }
+
+    fun searchResultsFor(source: FoodSource): Flow<PagingData<UsdaFood>> =
+        searchFlows.getValue(source)
 
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     val searchResults: Flow<PagingData<UsdaFood>> = combine(

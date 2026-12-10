@@ -3,6 +3,13 @@ package com.example.test
 
 import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +36,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.example.test.data.ExerciseViewModel
 import com.example.test.data.*
+import com.example.test.data.NutrtionData.FoodUiState
 import kotlinx.coroutines.flow.toList
 import java.net.URLEncoder
 import java.util.Calendar
@@ -49,9 +58,9 @@ fun ExerciseList(
     val muscleList by viewModel.muscleList.collectAsStateWithLifecycle()
 
     //    val exercises = viewModel.exercisesPaged.collectAsLazyPagingItems()
-    val exercises = key(muscleFilter) {
-        viewModel.exercisesPaged.collectAsLazyPagingItems()
-    }
+//    val exercises = key(muscleFilter) {
+//        viewModel.exercisesPaged.collectAsLazyPagingItems()
+//    }
 
     BackHandler(enabled = muscleFilter.isNotEmpty()) {
         viewModel.setMuscleFilter("")
@@ -93,10 +102,24 @@ fun ExerciseList(
             )
         }
     ) { paddingValues ->
-        if(muscleFilter == ""
+        AnimatedContent(
+            targetState = muscleFilter,
+            modifier = Modifier.padding(paddingValues),
+            label = "muscle_filter",
+            transitionSpec = {
+                val TRANSITION_TIME = 500
+                val goingDeeper = targetState.isNotEmpty()
+                val spec = tween<IntOffset>(TRANSITION_TIME)
+                val enter = slideInHorizontally(spec) { if (goingDeeper) it else -it } + fadeIn(tween(TRANSITION_TIME))
+                val exit  = slideOutHorizontally(spec) { if (goingDeeper) -it else it } + fadeOut(tween(TRANSITION_TIME))
+                enter togetherWith exit
+            }
+        ){ filter ->
+        if(filter == ""
+//            muscleFilter == ""
 //            !isSearching
             ) {
-            Box(modifier = Modifier.padding(paddingValues)) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 LazyColumn(
                     Modifier
                         .fillMaxSize()
@@ -146,43 +169,46 @@ fun ExerciseList(
             }
         }
         else {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .padding(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (!isSearching) {
-                    items(
-                        count = exercises.itemCount,
-                        key = { index -> exercises[index]?.id ?: index }
-                    ) { index ->
-                        val exercise = exercises[index]
-                        exercise?.let {
-                            ExerciseRow(
-                                exercise = it,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                date,
-                                navController
-                            )
+            val exercises = remember(filter) { viewModel.exercisesFor(filter) }
+                .collectAsLazyPagingItems()
+
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (!isSearching) {
+                            items(
+                                count = exercises.itemCount,
+                                key = { index -> exercises[index]?.id ?: index }
+                            ) { index ->
+                                val exercise = exercises[index]
+                                exercise?.let {
+                                    ExerciseRow(
+                                        exercise = it,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp),
+                                        date,
+                                        navController
+                                    )
+                                }
+                            }
+                        } else {
+                            items(searchResults) { exercise ->
+
+                                ExerciseRow(
+                                    exercise = exercise,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 16.dp),
+                                    date,
+                                    navController
+                                )
+                            }
                         }
                     }
-                } else{
-                    items(searchResults) { exercise ->
-
-                        ExerciseRow(
-                            exercise = exercise,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            date,
-                            navController
-                        )
-                    }
-                }
             }
         }
     }
@@ -204,13 +230,6 @@ fun ExerciseRow(
                         text = exercise.name,
                         style = MaterialTheme.typography.titleMedium
                     )
-//                    if (exercise.isUserCreated) {
-//                        Text(
-//                            text = "⭐ User Created",
-//                            style = MaterialTheme.typography.labelSmall,
-//                            color = MaterialTheme.colorScheme.primary
-//                        )
-//                    }
                 }
                 IconButton(
                     onClick = dropUnlessResumed{
@@ -241,27 +260,3 @@ fun ExerciseRow(
 }
 
 
-
-
-@Preview(showBackground = true)
-@Composable
-fun ExerciseListPreview() {
-    val mockExercise = Exercise(
-        id = "0001",
-        name = "Bench Press",
-        force = "push",
-        level = "beginner",
-        mechanic = "compound",
-        equipment = "barbell",
-        instructions = "Lie on the bench and press the bar upward.",
-        category = "strength",
-        primaryMuscles = """["chest"]""",
-        secondaryMuscles = """["triceps", "shoulders"]""",
-        imagePath = "images/bench_press.jpg",
-        isUserCreated = false
-    )
-    val navController = rememberNavController()
-    MaterialTheme {
-        ExerciseRow(mockExercise, Modifier, "2026-09-30", navController)
-    }
-}

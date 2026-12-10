@@ -43,7 +43,8 @@ class ExerciseViewModel(application: Application) : AndroidViewModel(application
     val exercisesPaged: Flow<PagingData<Exercise>> = _muscleFilter
         .flatMapLatest { muscle -> repository.getExercisesPaged(muscle).cachedIn(viewModelScope) }
 
-
+    fun exercisesFor(muscle: String): Flow<PagingData<Exercise>> =
+        repository.getExercisesPaged(muscle).cachedIn(viewModelScope)
 
     fun setMuscleFilter(muscle: String) {
         _muscleFilter.value = muscle

@@ -1,6 +1,11 @@
 package com.example.test.nutrition
 
 import android.util.Log
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
@@ -53,11 +59,14 @@ fun FoodList(viewModel: NutritionViewModel = viewModel(),
              category: String = "Other",
              navController: NavController
 ){
+    val sourceOrder = listOf(
+        FoodSource.CACHE, FoodSource.API, FoodSource.USER_CREATED
+    )
 //    var isSearching by remember { mutableStateOf(false) }
     val isSearching by viewModel.isSearching.collectAsStateWithLifecycle()
     val searchText by viewModel.searchQuery.collectAsStateWithLifecycle()
 //    val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
-    val searchResults = viewModel.searchResults.collectAsLazyPagingItems()
+//    val searchResults = viewModel.searchResults.collectAsLazyPagingItems()
 
     val currentSource by viewModel.foodSource.collectAsStateWithLifecycle()
 
@@ -131,141 +140,105 @@ fun FoodList(viewModel: NutritionViewModel = viewModel(),
                 }
             }
 
-//        Box(Modifier.fillMaxSize().padding(paddingValues)) {
-            if (searchResults.itemCount == 0 && searchText.isBlank()) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Type to search foods")
+            AnimatedContent(
+                targetState = currentSource,
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                label = "food_source",
+                transitionSpec = {
+                    val goingRight =
+                        sourceOrder.indexOf(targetState) > sourceOrder.indexOf(initialState)
+                    val spec = tween<IntOffset>(durationMillis = 250)
+                    val enter = slideInHorizontally(spec) { if (goingRight) it else -it }
+                    val exit  = slideOutHorizontally(spec) { if (goingRight) -it else it }
+                    enter togetherWith exit
                 }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(searchResults.itemCount) { index ->
-                        val food = searchResults[index]
-                        val cals: Float = food?.foodNutrients
-                            ?.firstOrNull {
-                                it.nutrientId in setOf(1008, 2047, 2048) &&
-                                        it.unitName.equals("kcal", ignoreCase = true)
-                            }
-                            ?.value
-//                            ?.firstOrNull { it.name == "Energy" }
-//                            ?.amount
-                            ?: 0F
-                        food?.let {
-                            FoodRow(
-                                food = it,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                servingSize = it.servingSize,
-                                kcalP100 = cals,
-                                date = date,
-                                category = category,
-                                brand = it.brandName,
-                                source = currentSource,
-                                onCacheDelete = { viewModel.deleteFromCache(food.fdcId) },
-                                onCreatedDelete = {viewModel.deleteUserCreated(food.fdcId)},
-                                navController = navController
-                            )
+            ){source ->
+                val items = remember(source) { viewModel.searchResultsFor(source) }
+                    .collectAsLazyPagingItems()
+
+                when {
+                    // optional: first-load spinner (e.g. API source just selected)
+                    items.loadState.refresh is LoadState.Loading && items.itemCount == 0 && source != FoodSource.API -> {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
                         }
                     }
-                    when (searchResults.loadState.append) {
-                        is LoadState.Loading -> {
-                            item {
-                                Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-                                    CircularProgressIndicator(modifier = Modifier.align(androidx.compose.ui.Alignment.Center))
+
+                    items.itemCount == 0 && searchText.isBlank() -> {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text("Type to search foods")
+                        }
+                    }
+                    else -> {
+//                        else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                items(
+//                                    searchResults.itemCount
+                                    items.itemCount
+                                ) { index ->
+//                                    val food = searchResults[index]
+                                    val food = items[index]
+                                    val cals: Float = food?.foodNutrients
+                                        ?.firstOrNull {
+                                            it.nutrientId in setOf(1008, 2047, 2048) &&
+                                                    it.unitName.equals("kcal", ignoreCase = true)
+                                        }
+                                        ?.value
+//                            ?.firstOrNull { it.name == "Energy" }
+//                            ?.amount
+                                        ?: 0F
+                                    food?.let {
+                                        FoodRow(
+                                            food = it,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp),
+                                            servingSize = it.servingSize,
+                                            kcalP100 = cals,
+                                            date = date,
+                                            category = category,
+                                            brand = it.brandName,
+                                            source = source,
+                                            onCacheDelete = { viewModel.deleteFromCache(food.fdcId) },
+                                            onCreatedDelete = {viewModel.deleteUserCreated(food.fdcId)},
+                                            navController = navController
+                                        )
+                                    }
+                                }
+                                when (
+//                                    searchResults.loadState.append
+                                    items.loadState.append
+                                ) {
+                                    is LoadState.Loading -> {
+                                        item {
+                                            Box(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                                                CircularProgressIndicator(modifier = Modifier.align(androidx.compose.ui.Alignment.Center))
+                                            }
+                                        }
+                                    }
+
+                                    is LoadState.Error -> {
+//                                        val error = searchResults.loadState.append as LoadState.Error
+                                        val error = items.loadState.append as LoadState.Error
+                                        item {
+                                            Text(text = "Error loading more: ${error.error.localizedMessage}")
+                                        }
+                                    }
+
+                                    else -> {}
                                 }
                             }
                         }
-
-                        is LoadState.Error -> {
-                            val error = searchResults.loadState.append as LoadState.Error
-                            item {
-                                Text(text = "Error loading more: ${error.error.localizedMessage}")
-                            }
-                        }
-
-                        else -> {}
                     }
-                }
             }
-//        }
-
-//            // Display the API response
-//            when (val state = uiState) {
-//                FoodUiState.Idle -> {
-//                    Text(
-//                        text = "Press the button to test USDA",
-//                        modifier = Modifier.padding(8.dp)
-//                    )
-//                }
-//
-//                FoodUiState.Loading -> {
-//                    Text(
-//                        text = "Loading USDA foods...",
-//                        modifier = Modifier.padding(8.dp)
-//                    )
-//                }
-//
-//                is FoodUiState.Success -> {
-//                    Column(
-//                        modifier = Modifier.padding(8.dp)
-//                    ) {
-//                        Text("USDA results:")
-//
-//                        state.foods.forEach { food ->
-//                            println(food)
-//                            Text(
-//                                text = ")",
-//                                modifier = Modifier.padding(vertical = 4.dp)
-//                            )
-//                        }
-//
-//                        if (state.foods.isEmpty()) {
-//                            Text("No foods found.")
-//                        }
-//                    }
-//                }
-//
-//                is FoodUiState.Error -> {
-//                    Text(
-//                        text = "USDA error: ${state.message}",
-//                        modifier = Modifier.padding(8.dp),
-//                        color = MaterialTheme.colorScheme.error
-//                    )
-//                }
-//            }
-
-
-
-
-//            LazyColumn(Modifier.fillMaxSize().padding(8.dp),
-//                verticalArrangement = Arrangement.spacedBy(8.dp)
-//                ){
-//                items(count = searchResults.size)
-//                {
-//                    index ->
-//                    val food = searchResults[index]
-//                    var ss by remember { mutableFloatStateOf(0F) }
-//
-//                    LaunchedEffect(food.id) {
-//                        ss = viewModel.getFoodServingSize(food.id)
-//                    }
-//                    food.let {
-//                        FoodRow(
-//                            food = it,
-//                            modifier = Modifier
-//                                .fillMaxWidth()
-//                                .padding(horizontal = 16.dp),
-//                            servingSize = ss,
-//                            kcalPss = (food.kcal_100g/100*ss),
-//                            date,
-//                            category,
-//                            navController
-//                        )
-//                    }
+//        Box(Modifier.fillMaxSize().padding(paddingValues)) {
+//            if (searchResults.itemCount == 0 && searchText.isBlank()) {
+//                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+//                    Text("Type to search foods")
 //                }
 //            }
         }
