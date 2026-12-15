@@ -32,11 +32,20 @@ import com.example.test.nutrition.FoodAdd
 import com.example.test.nutrition.FoodList
 import com.example.test.nutrition.FoodLog
 import com.example.test.nutrition.UserFoodAdd
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.net.URLDecoder
 
 class MainActivity : ComponentActivity() {
+    private val pendingRoute = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (savedInstanceState == null) {
+            intent?.getStringExtra("navigate_to")?.let { route ->
+                pendingRoute.value = route
+            }
+        }
 
         setContent {
             MaterialTheme {
@@ -46,9 +55,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-// 4 places to change homepages
+// 5 places to change homepages
 // the list and set down here, the startDestination in the navHost
 // and the BotNavBar.kt navigation item
+// and the NotificationHelper.kt weight reminder
 private val tabOrder = listOf(
 //    "HomePage",
     "GoalHomePage",
@@ -68,7 +78,7 @@ private val tabRoute = setOf(
 fun MainScreen() {
     val navController = rememberNavController()
 
-
+    NotisPermission()
 
     val SCREEN_TRANSITION_MILLIS = 500
 

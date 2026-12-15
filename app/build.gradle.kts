@@ -47,6 +47,7 @@ android {
 }
 
 dependencies {
+
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation(libs.vico.compose)
     implementation(libs.vico.compose.m3)
@@ -68,6 +69,9 @@ dependencies {
     ksp("androidx.room:room-compiler:$room_version")
     implementation("androidx.paging:paging-compose:3.5.1")
     implementation("androidx.room:room-paging:2.8.4")
+
+    implementation("androidx.work:work-runtime-ktx:2.12.0")
+
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)

@@ -153,5 +153,8 @@ interface ExerciseDao {
     @Query("SELECT COUNT(*) FROM sessionSets")
     fun getTotalSetsCount(): Flow<Int>
 
+    @Query("SELECT EXISTS(SELECT * FROM workoutSessions WHERE date >= :start AND date <= :end)")
+    suspend fun hasWeeklySession(start: String, end: String): Boolean
+
 }
 
