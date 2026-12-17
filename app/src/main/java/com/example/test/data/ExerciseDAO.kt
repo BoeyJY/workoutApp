@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.sqlite.db.SupportSQLiteQuery
+import com.example.test.DayCategory
 import com.example.test.data.ExerciseCardData
 import kotlinx.coroutines.flow.Flow
 
@@ -28,7 +29,7 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercises WHERE primaryMuscles LIKE '%' || :muscle || '%' ORDER BY name ASC")
     fun getExercisesPaged(muscle: String): PagingSource<Int, Exercise>
 
-    @Query("SELECT DISTINCT primaryMuscles FROM exercises")
+    @Query("SELECT DISTINCT primaryMuscles FROM exercises ORDER BY primaryMuscles")
     fun getExercisesMuscles(): Flow<List<String>>
 
 
@@ -78,8 +79,92 @@ interface ExerciseDao {
             "SET comment = :comment " +
             "WHERE id = :id")
     suspend fun updateSessionSetComment(id:Long, comment: String)
+
+
+
+
+    @Query("SELECT sessionExerciseId FROM sessionSets WHERE id = :setId")
+    suspend fun getSessionExerciseIdForSet(setId: Long): Long?
+
+    @Query("SELECT sessionId FROM sessionExercises WHERE id = :sessionExerciseId")
+    suspend fun getSessionIdForExercise(sessionExerciseId: Long): Long?
+
+    // ── Counts (orphan detection) ───────────────────────────
+    @Query("SELECT COUNT(*) FROM sessionSets WHERE sessionExerciseId = :sessionExerciseId")
+    suspend fun countSetsForExercise(sessionExerciseId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM sessionExercises WHERE sessionId = :sessionId")
+    suspend fun countExercisesForSession(sessionId: Long): Int
+
+    // ── Low-level deletes (not called directly from the repo) ────
     @Query("DELETE FROM sessionSets WHERE id = :id")
-    suspend fun deleteSessionSet(id: Long)
+    suspend fun deleteSessionSetRow(id: Long)
+
+    @Query("DELETE FROM sessionExercises WHERE id = :id")
+    suspend fun deleteSessionExerciseRow(id: Long)
+
+    @Query("DELETE FROM workoutSessions WHERE id = :id")
+    suspend fun deleteWorkoutSessionRow(id: Long)
+
+    @Transaction
+    suspend fun deleteSessionSet(id: Long) {
+        // 1. Resolve parents before we lose the link by deleting
+        val sessionExerciseId = getSessionExerciseIdForSet(id)
+            ?: run {
+                // Set doesn't exist (or is orphaned) — best effort delete and bail
+                deleteSessionSetRow(id)
+                return
+            }
+        val sessionId = getSessionIdForExercise(sessionExerciseId)
+
+        // 2. Delete the set
+        deleteSessionSetRow(id)
+
+        // 3. If that was the last set in this exercise → delete the exercise
+        if (countSetsForExercise(sessionExerciseId) == 0) {
+            deleteSessionExerciseRow(sessionExerciseId)
+
+            // 4. If that was the last exercise in this session → delete the session
+            if (sessionId != null && countExercisesForSession(sessionId) == 0) {
+                deleteWorkoutSessionRow(sessionId)
+            }
+        }
+    }
+
+    @Query("""
+    SELECT se.id FROM sessionExercises se
+    INNER JOIN workoutSessions ws ON se.sessionId = ws.id
+    INNER JOIN exercises e ON se.exerciseId = e.id
+    WHERE ws.date = :date AND e.name = :exerciseName
+""")
+    suspend fun getSessionExerciseIdsForDate(date: String, exerciseName: String): List<Long>
+
+    @Query("DELETE FROM sessionSets WHERE sessionExerciseId IN (:ids)")
+    suspend fun deleteSetsForExercises(ids: List<Long>)
+
+    @Query("DELETE FROM sessionExercises WHERE id IN (:ids)")
+    suspend fun deleteSessionExercisesByIds(ids: List<Long>)
+
+    @Query("""
+    DELETE FROM workoutSessions
+    WHERE date = :date
+      AND NOT EXISTS (
+          SELECT 1 FROM sessionExercises WHERE sessionId = workoutSessions.id
+      )
+""")
+    suspend fun deleteEmptySessionForDate(date: String)
+
+    @Transaction
+    suspend fun deleteExerciseForDate(date: String, exerciseName: String) {
+        val ids = getSessionExerciseIdsForDate(date, exerciseName)
+        if (ids.isEmpty()) return
+        deleteSetsForExercises(ids)
+        deleteSessionExercisesByIds(ids)
+        deleteEmptySessionForDate(date)
+    }
+
+//    @Query("DELETE FROM sessionSets WHERE id = :id")
+//    suspend fun deleteSessionSet(id: Long)
     @Insert
     suspend fun insertSession(session: workoutSessions): Long // Returns the auto-generated ID
 
@@ -155,6 +240,17 @@ interface ExerciseDao {
 
     @Query("SELECT EXISTS(SELECT * FROM workoutSessions WHERE date >= :start AND date <= :end)")
     suspend fun hasWeeklySession(start: String, end: String): Boolean
+
+    @Query("""
+    SELECT DISTINCT ws.date AS date, e.primaryMuscles AS primaryMuscles
+    FROM workoutSessions ws
+    INNER JOIN sessionExercises se ON se.sessionId = ws.id
+    INNER JOIN exercises e ON se.exerciseId = e.id
+    WHERE ws.date >= :start AND ws.date <= :end
+      AND e.primaryMuscles IS NOT NULL
+    ORDER BY ws.date ASC, e.primaryMuscles ASC
+""")
+    fun getCategoriesPerDay(start: String, end: String): Flow<List<DayCategory>>
 
 }
 

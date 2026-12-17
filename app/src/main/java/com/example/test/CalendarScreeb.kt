@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -46,10 +47,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.Dialog
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.rememberNavController
@@ -57,6 +60,8 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import com.example.test.data.ExerciseViewModel
 import java.time.LocalDate
+
+data class DayCategory(val date: String, val primaryMuscles: String)
 
 @Composable
 fun CalendarScreen(viewModel: ExerciseViewModel = viewModel(),
@@ -67,6 +72,11 @@ fun CalendarScreen(viewModel: ExerciseViewModel = viewModel(),
     var currentMonth by remember { mutableStateOf(YearMonth.now()) }
 
     var popUpDate by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(currentMonth) {
+        viewModel.setCalendarMonth(currentMonth)
+    }
+    val categoriesByDay by viewModel.categoriesByDay.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -146,9 +156,10 @@ fun CalendarScreen(viewModel: ExerciseViewModel = viewModel(),
                 }
             }
 
-            CalendarGrid(currentMonth = currentMonth,
+            CalendarGrid(
+                currentMonth = currentMonth,
+                categoriesByDay = categoriesByDay,
                 onDateClick = { dateString ->
-                    // 1. Pass to ViewModel to run the query
                     viewModel.calendarClicked(dateString)
                     popUpDate = dateString
                 })
@@ -334,10 +345,11 @@ fun DatePopupDialog(
 
 @Composable
 fun CalendarGrid(currentMonth: YearMonth,
+                 categoriesByDay: Map<String, List<String>> = emptyMap(),
                  onDateClick: (String) -> Unit) {
     // Calculate the offset (how many empty days before the 1st of the month)
     // DayOfWeek.value returns 1 for Monday, 7 for Sunday.
-    // Modulo 7 converts this to 1 for Monday and 0 for Sunday, perfect for a Sunday-start calendar.
+    // Modulo 7 converts this to 1 for Monday and 0 for Sunday
     val firstDayOfMonth = currentMonth.atDay(1)
     val offset = firstDayOfMonth.dayOfWeek.value % 7
     val daysInMonth = currentMonth.lengthOfMonth()
@@ -366,6 +378,8 @@ fun CalendarGrid(currentMonth: YearMonth,
                     val isToday = isValidDay &&
                             currentMonth.atDay(dayNumber) == LocalDate.now()
 
+                    val dateStr = if (isValidDay) currentMonth.atDay(dayNumber).toString() else ""
+                    val categories = categoriesByDay[dateStr].orEmpty()
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -373,39 +387,49 @@ fun CalendarGrid(currentMonth: YearMonth,
                             .border(0.5.dp, Color.LightGray)
                             .clickable(enabled = isValidDay){
                                 if (isValidDay) {
-                                    val clickedDate = currentMonth.atDay(dayNumber).toString()
-                                    onDateClick(clickedDate)
+//                                    val clickedDate = currentMonth.atDay(dayNumber).toString()
+//                                    onDateClick(clickedDate)
+
+                                    onDateClick(dateStr)
                                 }
                             }, // Light inner grid borders
                         contentAlignment = Alignment.Center
                     ) {
                         if (isValidDay) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .then(
-                                        if (isToday) {
-                                            Modifier.background(
-                                                color = MaterialTheme.colorScheme.primary,
-                                                shape = CircleShape
-                                            )
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .then(
+                                            if (isToday) {
+                                                Modifier.background(
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    shape = CircleShape
+                                                )
+                                            } else {
+                                                Modifier
+                                            }
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = dayNumber.toString(),
+                                        fontSize = 16.sp,
+                                        fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isToday) {
+                                            MaterialTheme.colorScheme.onPrimary
                                         } else {
-                                            Modifier
+                                            Color.Black
                                         }
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = dayNumber.toString(),
-                                    fontSize = 16.sp,
-                                    fontWeight = if (isToday) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isToday) {
-                                        MaterialTheme.colorScheme.onPrimary
-                                    } else {
-                                        Color.Black
-                                    }
-                                )
-                            }
+                                    )
+                                }
+                                if (categories.isNotEmpty()) {
+                                    Spacer(Modifier.height(2.dp))
+                                    CategoryDots(categories,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .padding(bottom = 2.dp))
+                                }
+
                         }
                     }
                 }
@@ -414,11 +438,118 @@ fun CalendarGrid(currentMonth: YearMonth,
     }
 }
 
-@Preview(showBackground = true)
 @Composable
-fun CalendarScreenPreview() {
-    val navController = rememberNavController()
-    MaterialTheme {
-        CalendarScreen(navController = navController)
+private fun CategoryDots(categories: List<String>, modifier: Modifier = Modifier) {
+    val maxDots = 5
+    val shown = categories.take(maxDots)
+    val overflow = categories.size > maxDots
+
+    val topRow = shown.take(3)
+    val bottomRow = shown.drop(3)
+    val bottomRowPadded: List<String?> = bottomRow.ifEmpty { listOf(null) }
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Row(
+//            modifier = Modifier.height(7.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            topRow.forEach { category ->
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(categoryColor(category))
+                )
+            }
+        }
+//            categories.take(maxDots).forEach { category ->
+//                Box(
+//                    modifier = Modifier
+//                        .size(5.dp)
+//                        .clip(CircleShape)
+//                        .background(categoryColor(category))
+//                )
+//            }
+                Row(
+//                    modifier = Modifier.height(7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    bottomRowPadded.forEach { category ->
+                        Box(
+                            modifier = Modifier
+                                .size(7.dp)
+                                .clip(CircleShape)
+                                .then(
+                                    if (category != null) Modifier.background(categoryColor(category))
+                                    else Modifier
+                                )
+                        )
+                    }
+                    if (overflow) {
+                        Text(
+                            text = "…",
+                            fontSize = 9.sp,
+                            lineHeight = 8.sp,
+                            color = Color.Gray,
+//                            modifier = Modifier.padding(start = 1.dp)
+                        )
+                    }
+                }
+
+
+
+
     }
 }
+
+private val categoryPalette = listOf(
+    Color(0xFFE53935), // red
+    Color(0xFFF4511E), // deep orange
+    Color(0xFFFB8C00), // orange
+    Color(0xFFFFB300), // amber
+    Color(0xFFFDD835), // yellow
+    Color(0xFFC0CA33), // lime
+    Color(0xFF7CB342), // light green
+    Color(0xFF43A047), // green
+    Color(0xFF00897B), // teal
+    Color(0xFF00ACC1), // cyan
+    Color(0xFF039BE5), // light blue
+    Color(0xFF1E88E5), // blue
+    Color(0xFF3949AB), // indigo
+    Color(0xFF5E35B1), // deep purple
+    Color(0xFF8E24AA), // purple
+    Color(0xFFD53BB5), // pink
+    Color(0xFF6D4C41), // brown
+    Color(0xFF546E7A), // blue grey
+)
+
+private val knownCategoryColors = mapOf(
+    "chest"                to categoryPalette[0],
+    "shoulders"            to categoryPalette[1],
+    "lats"                 to categoryPalette[2],
+    "middle back"          to categoryPalette[3],
+    "lower back"           to categoryPalette[4],
+    "neck"                 to categoryPalette[5],
+    "traps"                to categoryPalette[6],
+    "triceps"              to categoryPalette[7],
+    "biceps"               to categoryPalette[8],
+    "forearms"             to categoryPalette[9],
+    "abdominals"           to categoryPalette[10],
+    "quadriceps"           to categoryPalette[11],
+    "glutes"               to categoryPalette[12],
+    "hamstrings"           to categoryPalette[13],
+    "adductors"            to categoryPalette[14],
+    "abductors"            to categoryPalette[15],
+    "calves"               to categoryPalette[16],
+    "shoulder,triceps"     to categoryPalette[17],
+)
+
+private fun categoryColor(category: String): Color =
+    knownCategoryColors[category.lowercase()]
+        ?: categoryPalette[(category.hashCode() and 0x7FFFFFFF) % categoryPalette.size]

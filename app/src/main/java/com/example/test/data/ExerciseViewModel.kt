@@ -24,12 +24,15 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 import java.text.SimpleDateFormat
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 
@@ -308,6 +311,43 @@ class ExerciseViewModel(application: Application) : AndroidViewModel(application
 
     suspend fun getExerciseIdByName(name: String): String =
         repository.getExerciseIdByName(name)
+
+
+    private val _calendarMonth = MutableStateFlow(YearMonth.now())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val categoriesByDay: StateFlow<Map<String, List<String>>> = _calendarMonth
+        .flatMapLatest { month ->
+            val start = month.atDay(1).format(DateTimeFormatter.ISO_LOCAL_DATE)
+            val end = month.atEndOfMonth().format(DateTimeFormatter.ISO_LOCAL_DATE)
+            repository.getCategoriesPerDay(start, end)
+        }
+        .map { rows -> rows.groupBy({ it.date }, { it.primaryMuscles }) }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyMap()
+        )
+
+    fun setCalendarMonth(month: YearMonth) {
+        _calendarMonth.value = month
+    }
+
+    var deletingExerciseName by mutableStateOf<String?>(null)
+        private set
+
+    fun deleteExerciseForDate(date: String, exerciseName: String) {
+        viewModelScope.launch {
+            deletingExerciseName = exerciseName
+            try {
+                repository.deleteExerciseForDate(date, exerciseName)
+                // Refresh the list — the deleted card disappears after this
+                sets = repository.getSessionExercises(date)
+            } finally {
+                deletingExerciseName = null
+            }
+        }
+    }
 
 
     sealed class UiState {

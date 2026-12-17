@@ -142,7 +142,7 @@ fun ExerciseList(
                                     })
                             ) {
                                 Text(
-                                    text = muscle,
+                                    text = muscle.replaceFirstChar { it.uppercase() },
                                     style = MaterialTheme.typography.titleMedium,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -172,7 +172,7 @@ fun ExerciseList(
             val exercises = remember(filter) { viewModel.exercisesFor(filter) }
                 .collectAsLazyPagingItems()
 
-                    LazyColumn(
+            LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(8.dp),

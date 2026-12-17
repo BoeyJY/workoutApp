@@ -12,6 +12,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +65,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CommentBank
 import androidx.compose.material.icons.filled.CopyAll
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -75,6 +77,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.room3.Embedded
 import androidx.room3.Relation
 import com.example.test.data.ExerciseViewModel
+import com.example.test.data.NutrtionData.FoodSource
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -241,139 +244,153 @@ fun LogWorkout(viewModel: ExerciseViewModel = viewModel(),
                 ) {
 
                     if (sets.isNotEmpty()) {
+
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            items(cards.toList()) { (name, set) ->
+                            items(cards.toList(), key = { it.first }) { (name, set) ->
+                                var expanded by remember(name) { mutableStateOf(false) }
+                                var showDeleteDialog by remember(name) {mutableStateOf(false)}
                                 val encodedName = URLEncoder.encode(name, "UTF-8")
-                                Card(
-                                    modifier = Modifier.fillMaxWidth()
-                                        .clickable(onClick = dropUnlessResumed {
-                                            val date = SimpleDateFormat(
-                                                "yyyy-MM-dd"
-                                            ).format(date.time)
-                                            navController.navigate("ExerciseAdd/${date}/${encodedName}")
-                                        }),
-                                    shape = RoundedCornerShape(12.dp),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-                                ) {
-
-                                    Column(
-                                        modifier = Modifier.padding(16.dp)
+                                Box {
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth()
+                                            .combinedClickable(
+                                                onClick = dropUnlessResumed {
+                                                    val date = SimpleDateFormat(
+                                                        "yyyy-MM-dd"
+                                                    ).format(date.time)
+                                                    navController.navigate("ExerciseAdd/${date}/${encodedName}")
+                                                },
+                                                onLongClick = { expanded = true }
+                                            ),
+                                        shape = RoundedCornerShape(12.dp),
+                                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                                     ) {
 
-                                        // Exercise name
-                                        Text(
-                                            text = name,
-                                            style = MaterialTheme.typography.titleMedium
-                                        )
+                                        Column(
+                                            modifier = Modifier.padding(16.dp)
+                                        ) {
 
-                                        Spacer(modifier = Modifier.height(12.dp))
+                                            // Exercise name
+                                            Text(
+                                                text = name,
+                                                style = MaterialTheme.typography.titleMedium
+                                            )
 
-                                        // Individual sets
-                                        set.forEach { set ->
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(vertical = 4.dp),
-                                                verticalAlignment = Alignment.CenterVertically
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.CommentBank,
-                                                    contentDescription = if (set.comment.isNullOrEmpty()) null else "Has comment",
+                                            Spacer(modifier = Modifier.height(12.dp))
+
+                                            // Individual sets
+                                            set.forEach { set ->
+                                                Row(
                                                     modifier = Modifier
-                                                        .size(18.dp)
-                                                        .padding(end = 6.dp),
-                                                    tint = if (set.comment.isNullOrEmpty()) {
-                                                        Color.Transparent
-                                                    } else {
-                                                        MaterialTheme.colorScheme.primary
-                                                    }
+                                                        .fillMaxWidth()
+                                                        .padding(vertical = 4.dp),
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.CommentBank,
+                                                        contentDescription = if (set.comment.isNullOrEmpty()) null else "Has comment",
+                                                        modifier = Modifier
+                                                            .size(18.dp)
+                                                            .padding(end = 6.dp),
+                                                        tint = if (set.comment.isNullOrEmpty()) {
+                                                            Color.Transparent
+                                                        } else {
+                                                            MaterialTheme.colorScheme.primary
+                                                        }
 
-                                                )
+                                                    )
 
-                                                // Weight
-                                                Text(
-                                                    text = "${set.weight} kg",
-                                                    modifier = Modifier.weight(1f)
-                                                )
+                                                    // Weight
+                                                    Text(
+                                                        text = "${set.weight} kg",
+                                                        modifier = Modifier.weight(1f)
+                                                    )
 
-                                                // Reps
-                                                Text(
-                                                    text = "${set.reps} reps",
-                                                    modifier = Modifier.weight(1f)
-                                                )
+                                                    // Reps
+                                                    Text(
+                                                        text = "${set.reps} reps",
+                                                        modifier = Modifier.weight(1f)
+                                                    )
+                                                }
                                             }
                                         }
+                                    }
+                                    DropdownMenu(
+                                        expanded = expanded,
+                                        onDismissRequest = { expanded = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Delete this exercise?") },
+                                            onClick = {
+                                                expanded = false
+                                                showDeleteDialog = true
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    Icons.Default.Delete,
+                                                    contentDescription = null
+                                                )
+                                            }
+                                        )
+                                    }
+                                    if (showDeleteDialog) {
+                                        val isDeleting = viewModel.deletingExerciseName == name
+                                        AlertDialog(
+                                            onDismissRequest = {
+                                                if (!isDeleting) showDeleteDialog = false
+                                            },
+                                            icon = {
+                                                Icon(
+                                                    Icons.Default.Delete,
+                                                    contentDescription = null
+                                                )
+                                            },
+                                            title = { Text("Delete this exercise?") },
+                                            text = { Text("Are you sure you want to delete this exercise and all its sets?") },
+                                            confirmButton = {
+                                                if (isDeleting) {
+                                                    // Spinner replaces both buttons
+                                                    CircularProgressIndicator(
+                                                        modifier = Modifier.size(28.dp),
+                                                        strokeWidth = 3.dp
+                                                    )
+                                                } else {
+                                                    TextButton(
+                                                        onClick = {
+                                                            viewModel.deleteExerciseForDate(
+                                                                SimpleDateFormat(
+                                                                    "yyyy-MM-dd"
+                                                                ).format(date.time), name
+                                                            )
+                                                        }
+                                                    ) {
+                                                        Text(
+                                                            "Delete",
+                                                            color = MaterialTheme.colorScheme.error
+                                                        )
+                                                    }
+                                                }
+                                            },
+                                            dismissButton = {
+                                                if (!isDeleting) {
+                                                    TextButton(onClick = {
+                                                        showDeleteDialog = false
+                                                    }) {
+                                                        Text("Cancel")
+                                                    }
+                                                }
+                                            }
+                                        )
                                     }
                                 }
                             }
                         }
                     }
-//                    Column(
-//                        modifier =
-//                            if (sets.isEmpty()) {
-//                                Modifier.align(Alignment.Center)
-//                            } else {
-//                                Modifier.align(Alignment.BottomEnd)
-//                            },
-//                        horizontalAlignment = Alignment.CenterHorizontally,
-//                        verticalArrangement = Arrangement.spacedBy(12.dp)
-//                    ) {
-//                        Button(
-//                            onClick = dropUnlessResumed {
-//                                val date = SimpleDateFormat(
-//                                    "yyyy-MM-dd"
-//                                ).format(date.time)
-//                                navController.navigate("ExerciseList/$date")
-//                            },
-//                            modifier = if (sets.isEmpty()) {
-//                                Modifier
-////                                .align(Alignment.Center)
-//                                    .size(80.dp)
-//                            } else {
-//                                Modifier
-////                                .align(Alignment.BottomEnd)
-//                                    .padding(16.dp)
-//                                    .size(64.dp)
-//                            },
-//                            shape = CircleShape
-//                        ) {
-//                            Text(
-//                                text = "+",
-//                                fontSize = if (sets.isEmpty()) 32.sp else 28.sp
-//                            )
-//                        }
-//                        if (sets.isEmpty()) {
-//                            OutlinedButton(
-//                                onClick = dropUnlessResumed {
-//                                    val date = SimpleDateFormat(
-//                                        "yyyy-MM-dd"
-//                                    ).format(date.time)
-//                                    navController.navigate("CalendarScreen?navDate=$date&copy=${true}")
-//                                },
-//                                modifier =
-//                                    Modifier
-//                                        .size(80.dp),
-//                                shape = CircleShape,
-//                                border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary),
-//                                colors = ButtonDefaults.outlinedButtonColors(
-//                                    containerColor = MaterialTheme.colorScheme.primary,
-//                                    contentColor = Color.White
-//                                ),
-//                                contentPadding = PaddingValues(0.dp)
-//                            ) {
-//                                Icon(
-//                                    imageVector = Icons.Default.CopyAll,
-//                                    contentDescription = "Copy previous workout",
-//                                    tint = Color.White
-//                                )
-//                            }
-//                        }
-//                    }
                 if (sets.isEmpty()) {
                     Column(
                         modifier = Modifier.align(Alignment.Center),

@@ -6,6 +6,7 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.sqlite.db.SimpleSQLiteQuery
+import com.example.test.DayCategory
 import com.example.test.data.NutrtionData.UserGoal
 import com.example.test.network.NetworkModule
 import kotlinx.coroutines.flow.Flow
@@ -197,6 +198,13 @@ class ExerciseRepo(private val context: Context) {
 
     fun getTotalSetsCount(): Flow<Int> =
         dao.getTotalSetsCount()
+
+    fun getCategoriesPerDay(start: String, end: String): Flow<List<DayCategory>> =
+        dao.getCategoriesPerDay(start, end)
+
+    suspend fun deleteExerciseForDate(date: String, exerciseName: String) {
+        dao.deleteExerciseForDate(date, exerciseName)
+    }
 
     // del later
     suspend fun getExerciseByName(name: String): Exercise{

@@ -277,21 +277,13 @@ fun FoodRow(
                         { expanded = true }
                     } else null
                 )
-//            .clickable{
-//                navController.navigate(
-//                    "FoodAdd/${date}/${food.fdcId}/${category}?servingSize=${food.servingSize}&brand=${food.brandName}")
-//            }
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
-//            Row(modifier = Modifier.fillMaxWidth(),
-//                verticalAlignment = Alignment.CenterVertically) {
-//                Column(modifier = Modifier.weight(1f)) {
                 val grams = servingSize ?: 100F
                 Text(
                     text = food.description,
                     style = MaterialTheme.typography.titleMedium
                 )
-//             }
                 Text(
                     text = "${grams}g  ${kcalP100 / 100 * grams}kcal ",
                     style = MaterialTheme.typography.bodySmall,
