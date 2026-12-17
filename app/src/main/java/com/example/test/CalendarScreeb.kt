@@ -453,7 +453,7 @@ private fun CategoryDots(categories: List<String>, modifier: Modifier = Modifier
         verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(
-//            modifier = Modifier.height(7.dp),
+            modifier = Modifier.height(7.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -492,19 +492,20 @@ private fun CategoryDots(categories: List<String>, modifier: Modifier = Modifier
                         )
                     }
                     if (overflow) {
-                        Text(
-                            text = "…",
-                            fontSize = 9.sp,
-                            lineHeight = 8.sp,
-                            color = Color.Gray,
+                        Box(
+                            modifier = Modifier.size(7.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "…",
+                                fontSize = 7.sp,
+                                lineHeight = 7.sp,
+                                color = Color.Gray,
 //                            modifier = Modifier.padding(start = 1.dp)
-                        )
+                            )
+                        }
                     }
                 }
-
-
-
-
     }
 }
 
