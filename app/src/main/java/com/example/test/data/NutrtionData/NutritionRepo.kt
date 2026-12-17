@@ -506,4 +506,8 @@ class NutritionRepo(private val context: Context,
 
     fun getActiveGoal(): Flow<UserGoal?> = dao.getActiveGoal()
 
+    suspend fun upsertGoal(goal: UserGoal){
+        dao.upsertGoal(goal)
+    }
+
 }

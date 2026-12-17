@@ -50,6 +50,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.LaunchedEffect
@@ -96,8 +97,10 @@ fun GoalHomePage(viewModel: DownloadViewModel = viewModel(),
         topBar = {
             topBar(actions = {
                 TopBarIcon(
-                    imageVector = Icons.Default.Calculate,
-                    contentDescription = "Calculate Goals",
+                    imageVector = if (goal != null) Icons.Default.Edit
+                    else Icons.Default.Calculate,
+                    contentDescription = if (goal != null) "Edit Goals"
+                    else "Calculate Goals",
                     onClick = dropUnlessResumed { navController.navigate("MacroCalc") }
                 )
             })

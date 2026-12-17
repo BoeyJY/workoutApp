@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.LaunchedEffect
@@ -222,8 +223,10 @@ fun FoodLog(viewModel: NutritionViewModel = viewModel(),
                             )
                     ){
                         Icon(
-                            imageVector = Icons.Default.Calculate,
-                            contentDescription = "Calculate Goals",
+                            imageVector = if (goal != null) Icons.Default.Edit
+                            else Icons.Default.Calculate,
+                            contentDescription = if (goal != null) "Edit Goals"
+                            else "Calculate Goals",
                             tint = MaterialTheme.colorScheme.primary
                         )
                     }

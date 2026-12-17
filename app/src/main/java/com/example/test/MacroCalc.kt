@@ -1,6 +1,6 @@
 package com.example.test
 
-//import android.graphics.Color
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -35,18 +35,30 @@ fun MacroCalc(
     vm: MacroCalcViewModel = viewModel()
 ) {
     val form = vm.form
-    val currentStep = when (vm.step) {
-        GoalStep.Details -> 1
-        GoalStep.Target -> 2
-        GoalStep.Summary -> 3
+//    val currentStep = when (vm.step) {
+//        GoalStep.Details -> 1
+//        GoalStep.Target -> 2
+//        GoalStep.Summary -> 3
+//    }
+    val progress = when (vm.step) {
+        GoalStep.Manual -> 2f / 3f
+        GoalStep.Details -> 1f / 3f
+        GoalStep.Target -> 2f / 3f
+        GoalStep.Summary -> 3f / 3f
+        else -> 0f
     }
-    val progress = currentStep / 3f
 
     Scaffold(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Personalize Your Plan") },
+                    title = { Text(
+                        when (vm.step) {
+                            GoalStep.Choice -> "Your Plan"
+                            GoalStep.Manual -> "Edit Targets"
+                            else -> "Personalize Your Plan"
+                        }
+                    ) },
                     actions = {
                         if (vm.step != GoalStep.Summary) {
                             IconButton(onClick = onCancel) {
@@ -62,38 +74,45 @@ fun MacroCalc(
             }
         },
         bottomBar = {
-            BottomAppBar {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    // Hide Back button on step 1
-                    if (vm.step == GoalStep.Target) {
-                        TextButton(onClick = { vm.back() }) {
-                            Text("Back")
-                        }
-                    } else {
-                        Spacer(Modifier.width(48.dp)) // Keeps button alignment
-                    }
-
-                    Button(
-                        onClick = {
-                            when (vm.step) {
-                                GoalStep.Summary -> onFinish() // <-- Exit the flow
-                                GoalStep.Target -> vm.save()    // <-- Calculate & move to summary
-                                else -> vm.next()
-                            }
-                        },
-                        enabled = vm.canGoNext && vm.saveState !is SaveState.Saving
+            if (vm.step != GoalStep.Choice && vm.step != GoalStep.Loading) {
+                BottomAppBar {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        if (vm.saveState is SaveState.Saving) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
+                        // Hide Back button on step 1
+                        if (vm.canGoBack) {
+                            TextButton(onClick = { vm.back() }) {
+                                Text("Back")
+                            }
                         } else {
-                            Text(if (vm.isLastStep) "Done" else "Next")
+                            Spacer(Modifier.width(48.dp)) // Keeps button alignment
+                        }
+
+                        Button(
+                            onClick = {
+                                when (vm.step) {
+                                    GoalStep.Manual -> vm.saveManual()
+                                    GoalStep.Summary -> onFinish() // <-- Exit the flow
+                                    GoalStep.Target -> vm.save()    // <-- Calculate & move to summary
+                                    else -> vm.next()
+                                }
+                            },
+                            enabled = vm.canGoNext && vm.saveState !is SaveState.Saving
+                        ) {
+                            if (vm.saveState is SaveState.Saving) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                    color = MaterialTheme.colorScheme.onPrimary
+                                )
+                            } else {
+                                Text(when (vm.step) {
+                                    GoalStep.Manual -> "Save"
+                                    GoalStep.Summary -> "Done"
+                                    else -> "Next"
+                                })
+                            }
                         }
                     }
                 }
@@ -109,12 +128,186 @@ fun MacroCalc(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             when (vm.step) {
+                GoalStep.Loading -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
+
+                GoalStep.Choice ->
+
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = "How would you like to update your plan?",
+                            style = MaterialTheme.typography.headlineSmall,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 32.dp, bottom = 16.dp)
+                        )
+
+                        Card(
+                            onClick = { vm.chooseManual() },
+                            modifier = Modifier.fillMaxWidth(),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(20.dp)) {
+                                Text("Edit current plan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    "Manually adjust macros",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Card(
+                            onClick = { vm.chooseRecalculate() },
+                            modifier = Modifier.fillMaxWidth(),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(20.dp)) {
+                                Text("Recalculate", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    "Recalculate from scratch",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                    }
+
+                GoalStep.Manual -> ManualStep(form, vm::updateForm)
                 GoalStep.Details -> DetailsStep(form, vm::updateForm)
                 GoalStep.Target -> TargetStep(form, vm::updateForm)
                 GoalStep.Summary -> SummaryStep(vm.calculatedGoal)
             }
         }
     }
+}
+@Composable
+private fun ManualStep(form: GoalForm, update: ((GoalForm) -> GoalForm) -> Unit) {
+    val cal = form.editCalories.toFloatOrNull() ?: 0f
+    val pPct = form.editProteinPct.toFloatOrNull() ?: 0f
+    val cPct = form.editCarbsPct.toFloatOrNull() ?: 0f
+    val fPct = form.editFatPct.toFloatOrNull() ?: 0f
+    val totalPct = pPct + cPct + fPct
+    Text("Edit your targets", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+
+    OutlinedTextField(
+        value = form.editCalories,
+        onValueChange = { update { f -> f.copy(editCalories = it) } },
+        label = { Text("Calories") },
+        suffix = { Text("kcal") },
+        modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+    )
+
+    Text("Macro Split", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Text(
+        "Percentages must total 100%",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Protein",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF4CAF50),
+                    modifier = Modifier.width(80.dp)
+                )
+                OutlinedTextField(
+                    value = form.editProteinPct,
+                    onValueChange = { update { f -> f.copy(editProteinPct = it) } },
+                    suffix = { Text("%") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Text(
+                text = "≈ ${(cal * pPct / 100f / 4f).toInt()} g",  // live preview of grams
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 80.dp, top = 2.dp)
+            )
+        }
+
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Carbs",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFFF9800),
+                    modifier = Modifier.width(80.dp)
+                )
+                OutlinedTextField(
+                    value = form.editCarbsPct,
+                    onValueChange = { update { f -> f.copy(editCarbsPct = it) } },
+                    suffix = { Text("%") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Text(
+                text = "≈ ${(cal * cPct / 100f / 4f).toInt()} g",  // live preview of grams
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 80.dp, top = 2.dp)
+            )
+        }
+
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "Fat",
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF2196F3),
+                    modifier = Modifier.width(80.dp)
+                )
+                OutlinedTextField(
+                    value = form.editFatPct,
+                    onValueChange = { update { f -> f.copy(editFatPct = it) } },
+                    suffix = { Text("%") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            Text(
+                text = "≈ ${(cal * fPct / 100f / 9f).toInt()} g",  // live preview of grams
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 80.dp, top = 2.dp)
+            )
+        }
+
+
+    Text(
+        text = "Total: ${String.format("%.1f", totalPct)}%",
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Bold,
+        color = if (kotlin.math.abs(totalPct - 100f) < 0.01f) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.error
+    )
 }
 
 @Composable
@@ -230,11 +423,12 @@ private fun TargetStep(form: GoalForm, update: ((GoalForm) -> GoalForm) -> Unit)
 private fun SummaryStep(goal: UserGoal?) {
     if (goal == null) return
 
-    Text(
-        text = "We've calculated your daily targets based on your details and goals.",
-        style = MaterialTheme.typography.bodyLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+    val intro = if (goal.mode == "AUTO_TDEE") {
+        "We've calculated your daily targets based on your details and goals."
+    } else {
+        "Your updated targets are ready."
+    }
+    Text(text = intro, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     // Calories Card
     Card(
