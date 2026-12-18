@@ -206,6 +206,14 @@ class ExerciseRepo(private val context: Context) {
         dao.deleteExerciseForDate(date, exerciseName)
     }
 
+
+    suspend fun getTotalVolumePerDay(id: String): List<ExerciseViewModel.DailyMetric> =
+        dao.getTotalVolumePerDay(id)
+
+    suspend fun getExerciseNameById(id: String): String{
+        return dao.getExerciseNameById(id)
+    }
+
     // del later
     suspend fun getExerciseByName(name: String): Exercise{
         return dao.getExerciseByName(name)

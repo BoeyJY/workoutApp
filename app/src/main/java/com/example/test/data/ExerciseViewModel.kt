@@ -281,31 +281,40 @@ class ExerciseViewModel(application: Application) : AndroidViewModel(application
 
     data class GraphUiState(
         val isLoading: Boolean = true,
-        val data: List<MaxWeightPerDay> = emptyList(),
-        val error: String? = null
+        val data: List<DailyMetric> = emptyList(),
+        val error: String? = null,
     )
 
     private val _graphUiState = MutableStateFlow(GraphUiState())
     val graphUiState: StateFlow<GraphUiState> =
         _graphUiState.asStateFlow()
 
-    fun getMaxWeightPerDay(exId: String) {
+    fun loadGraphData(id: String, metric: ExerciseGraphMetric) {
         viewModelScope.launch {
             _graphUiState.value = GraphUiState(isLoading = true)
             try {
-                val result = withContext(Dispatchers.IO) {
-                    repository.getMaxWeightPerDay(exId)
+                val data = withContext(Dispatchers.IO) {
+                    when (metric) {
+                        ExerciseGraphMetric.MAX_WEIGHT -> repository.getMaxWeightPerDay(id).map {
+                            DailyMetric(it.date, it.weight)
+                        }
+                        ExerciseGraphMetric.TOTAL_VOLUME -> repository.getTotalVolumePerDay(id)
+                    }
                 }
-                _graphUiState.value = GraphUiState(
-                    isLoading = false,
-                    data = result
-                )
+                _graphUiState.value = GraphUiState(isLoading = false, data = data)
             } catch (e: Exception) {
                 _graphUiState.value = GraphUiState(
                     isLoading = false,
-                    error = e.message ?: "Failed to load workout data"
+                    error = e.message ?: "Failed to load workout data",
                 )
             }
+        }
+    }
+
+    fun getExerciseNameById(id: String, onResult: (String) -> Unit) {
+        viewModelScope.launch {
+            val name = repository.getExerciseNameById(id)
+            onResult(name)
         }
     }
 
@@ -354,5 +363,15 @@ class ExerciseViewModel(application: Application) : AndroidViewModel(application
         object Loading : UiState()
         data class Success(val exercises: List<Exercise>) : UiState()
         data class Error(val message: String) : UiState()
+    }
+
+    data class DailyMetric(
+        val date: String,
+        val value: Float,
+    )
+
+    enum class ExerciseGraphMetric(val label: String, val yAxisTitle: String) {
+        MAX_WEIGHT("Max Weight", "Weight (kg)"),
+        TOTAL_VOLUME("Total Volume", "Volume (kg)")
     }
 }

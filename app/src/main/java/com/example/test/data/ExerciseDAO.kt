@@ -40,6 +40,9 @@ interface ExerciseDao {
     @Query("SELECT * FROM exercises WHERE id = :id")
     fun getExerciseByID(id: String): Flow<Exercise>
 
+    @Query("SELECT name From exercises WHERE id = :id")
+    suspend fun getExerciseNameById(id:String): String
+
     @Query("SELECT * FROM exercises WHERE name = :name")
     suspend fun getExerciseByName(name: String): Exercise
 
@@ -251,6 +254,18 @@ interface ExerciseDao {
     ORDER BY ws.date ASC, e.primaryMuscles ASC
 """)
     fun getCategoriesPerDay(start: String, end: String): Flow<List<DayCategory>>
+
+    @Query("""
+    SELECT ws.date AS date,
+           SUM(ss.weight * ss.reps) AS value
+    FROM sessionSets ss
+    INNER JOIN sessionExercises se ON ss.sessionExerciseId = se.id
+    INNER JOIN workoutSessions ws ON se.sessionId = ws.id
+    WHERE se.exerciseId = :id
+    GROUP BY ws.date
+    ORDER BY ws.date ASC
+""")
+    suspend fun getTotalVolumePerDay(id: String): List<ExerciseViewModel.DailyMetric>
 
 }
 

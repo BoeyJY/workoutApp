@@ -3,15 +3,26 @@ package com.example.test
 
 import android.util.Log
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,7 +30,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -88,7 +101,8 @@ private fun ComposeBasicLineChart(
     step: Float,
     rangeProvider: CartesianLayerRangeProvider,
     points: List<Pair<LocalDate, Float>>,
-    modifier: Modifier = Modifier,
+    yAxisTitle: String,
+    modifier: Modifier = Modifier
 ) {
 
     val labelComponent = rememberAxisLabelComponent(
@@ -127,7 +141,7 @@ private fun ComposeBasicLineChart(
                     rangeProvider = rangeProvider
                 ),
                 startAxis = VerticalAxis.rememberStart(
-                    title = { "Weight (kg)" },
+                    title = { yAxisTitle  },
 //                    titleComponent = labelComponent,
                     label = labelComponent,
                     itemPlacer = remember {
@@ -174,78 +188,28 @@ fun ExerciseGraph(
 ) {
 
     val isoDate = DateTimeFormatter.ISO_LOCAL_DATE
+    var exName by remember {mutableStateOf("")}
+
+    LaunchedEffect(exerciseId) {
+        viewModel.getExerciseNameById(exerciseId) { name ->
+            exName = name
+        }
+    }
 
 //    var dailyMax by remember { mutableStateOf(emptyList<MaxWeightPerDay>()) }
     val uiState by viewModel.graphUiState.collectAsStateWithLifecycle()
+    var selectedMetric by rememberSaveable { mutableStateOf(ExerciseViewModel.ExerciseGraphMetric.MAX_WEIGHT) }
 
 
-
-
-    LaunchedEffect(exerciseId) {
-        viewModel.getMaxWeightPerDay(exerciseId)
+    LaunchedEffect(exerciseId, selectedMetric) {
+        viewModel.loadGraphData(exerciseId, selectedMetric)
     }
-//    val dailyMax by viewModel.getMaxWeightPerDay(exerciseId)
-//        .collectAsStateWithLifecycle(initialValue = emptyList())
 
-
-    when {
-        uiState.isLoading -> {
-            CircularProgressIndicator()
-        }
-
-        uiState.error != null -> {
-            Text("Error: ${uiState.error}")
-        }
-
-        uiState.data.isEmpty() -> {
-            Text("No workout data available")
-        }
-
-        else -> {
-            val dailyMax = uiState.data
-
-            val points = remember(dailyMax) {
-                dailyMax
-                    .mapNotNull { row ->
-                        runCatching {
-                            LocalDate.parse(row.date, isoDate) to row.weight
-                        }.getOrNull()
-                    }.sortedBy { it.first }
-            }
-
-            val modelProducer = remember { CartesianChartModelProducer() }
-
-            LaunchedEffect(points) {
-                modelProducer.runTransaction {
-                    // Learn more: https://patrykandpatrick.com/z5ah6v.
-                    lineModel {
-                        series(
-                            x = points.map { it.first.toEpochDay().toFloat() },
-                            y = points.map { it.second }
-                        )
-                    }
-                }
-            }
-
-            val step = remember(points) {
-                val minWeight = points.minOfOrNull { it.second } ?: return@remember 1F
-                val maxWeight = points.maxOfOrNull { it.second } ?: return@remember 1F
-                calculateStep(minWeight, maxWeight)
-            }
-
-            val rangeProvider = remember(step) {
-                val minWeight = points.minOfOrNull { it.second } ?: 0F
-                val maxWeight = points.maxOfOrNull { it.second } ?: 0F
-                CartesianLayerRangeProvider.fixed(
-                    minY = minWeight - step.toDouble(),
-                    maxY = maxWeight + step.toDouble()
-                )
-            }
 
             Scaffold(
                 topBar = {
                     topBar(
-                        "Workouts",
+                        exName,
                         onBackClick = dropUnlessResumed{
                     navController.popBackStack()
                         })
@@ -257,8 +221,97 @@ fun ExerciseGraph(
                         .fillMaxSize()
                         .padding(innerPadding)
                 ) {
-                    ComposeBasicLineChart(modelProducer, step, rangeProvider, points, modifier)
-                }
+                    var expanded by remember { mutableStateOf(false) }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Box(modifier) {
+                            OutlinedButton(onClick = { expanded = true }) {
+                                Text(selectedMetric.label)
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                            }
+                            DropdownMenu(
+                                expanded = expanded,
+                                onDismissRequest = { expanded = false },
+                            ) {
+                                ExerciseViewModel.ExerciseGraphMetric.entries.forEach { metric ->
+                                    DropdownMenuItem(
+                                        text = { Text(metric.label) },
+                                        onClick = {
+                                            selectedMetric = metric
+                                            expanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        when {
+                            uiState.isLoading -> CircularProgressIndicator()
+                            uiState.error != null -> Text("Error: ${uiState.error}")
+                            uiState.data.isEmpty() -> Text("No workout data available")
+                            else -> {
+                                val points = remember(uiState.data) {
+                                    uiState.data.mapNotNull { row ->
+                                        runCatching {
+                                            LocalDate.parse(row.date, isoDate) to row.value
+                                        }.getOrNull()
+                                    }.sortedBy { it.first }
+                                }
+                                val modelProducer = remember { CartesianChartModelProducer() }
+                                LaunchedEffect(points) {
+                                    modelProducer.runTransaction {
+                                        lineModel {
+                                            series(
+                                                x = points.map { it.first.toEpochDay().toFloat() },
+                                                y = points.map { it.second }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                val step = remember(points) {
+                                    val minV =
+                                        points.minOfOrNull { it.second } ?: return@remember 1F
+                                    val maxV =
+                                        points.maxOfOrNull { it.second } ?: return@remember 1F
+                                    calculateStep(minV, maxV)
+                                }
+
+                                val rangeProvider = remember(points, step) {
+                                    val minV = points.minOfOrNull { it.second } ?: 0F
+                                    val maxV = points.maxOfOrNull { it.second } ?: 0F
+                                    CartesianLayerRangeProvider.fixed(
+                                        minY = (minV - step).toDouble(),
+                                        maxY = (maxV + step).toDouble()
+                                    )
+                                }
+
+                                ComposeBasicLineChart(
+                                    modelProducer = modelProducer,
+                                    step = step,
+                                    rangeProvider = rangeProvider,
+                                    points = points,
+                                    yAxisTitle = selectedMetric.yAxisTitle,
+                                    modifier = modifier.fillMaxSize(),
+                                )
+                            }
+
+                        }
+
+
+
             }
         }
     }
