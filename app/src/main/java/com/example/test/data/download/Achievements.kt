@@ -9,7 +9,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 enum class AchievementType(val title: String) {
     STREAK("Streaks"),
-    MILESTONE("Milestones")
+    MILESTONE("Milestones"),
+    CUT("Cut"),
+    BULK("Bulk"),
+    MAINTAIN("Maintain")
 }
 
 
@@ -27,7 +30,6 @@ data class Achievement(
     val template: AchievementTemplate,
     val currentProgress: Int
 ) {
-    // Convenience properties so your UI code doesn't need to change!
     val id get() = template.id
     val type get() = template.type
     val title get() = template.title

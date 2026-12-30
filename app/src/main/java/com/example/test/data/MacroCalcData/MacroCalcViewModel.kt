@@ -239,6 +239,7 @@ class MacroCalcViewModel(
                     date = today,
                     mode = "AUTO_TDEE",
                     calories = targetCalories,
+                    maintenanceCalories = tdee,
                     proteinPct = 30f,
                     carbsPct = 40f,
                     fatPct = 30f,

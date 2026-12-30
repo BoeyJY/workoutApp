@@ -4,6 +4,7 @@ package com.example.test
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -180,7 +181,7 @@ fun MacroCalc(
                         }
                     }
 
-                GoalStep.Manual -> ManualStep(form, vm::updateForm)
+                GoalStep.Manual -> ManualStep(form, vm::updateForm, vm.existingGoal)
                 GoalStep.Details -> DetailsStep(form, vm::updateForm)
                 GoalStep.Target -> TargetStep(form, vm::updateForm)
                 GoalStep.Summary -> SummaryStep(vm.calculatedGoal)
@@ -189,13 +190,31 @@ fun MacroCalc(
     }
 }
 @Composable
-private fun ManualStep(form: GoalForm, update: ((GoalForm) -> GoalForm) -> Unit) {
+private fun ManualStep(form: GoalForm,
+                       update: ((GoalForm) -> GoalForm) -> Unit,
+                       existingGoal: UserGoal?) {
     val cal = form.editCalories.toFloatOrNull() ?: 0f
     val pPct = form.editProteinPct.toFloatOrNull() ?: 0f
     val cPct = form.editCarbsPct.toFloatOrNull() ?: 0f
     val fPct = form.editFatPct.toFloatOrNull() ?: 0f
     val totalPct = pPct + cPct + fPct
     Text("Edit your targets", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+
+    existingGoal?.goalType?.let { type ->
+        val label = when (type) {
+            "LOSS" -> "You're editing your Cut plan."
+            "GAIN" -> "You're editing your Bulk plan."
+            "MAINTAIN" -> "You're editing your Maintain plan."
+            else -> null
+        }
+        if (label != null) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 
     OutlinedTextField(
         value = form.editCalories,
@@ -206,7 +225,42 @@ private fun ManualStep(form: GoalForm, update: ((GoalForm) -> GoalForm) -> Unit)
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
     )
 
-    Text("Macro Split", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    val maintenance = existingGoal?.maintenanceCalories
+    val goalType = existingGoal?.goalType
+
+    val warning: String? = when {
+        cal <= 0f || maintenance == null || goalType == null -> null
+
+        goalType == "LOSS" && cal > maintenance ->
+            "You're above your maintenance (${maintenance.toInt()} kcal) — this is a surplus, not a cut. " +
+                    "Your cut target was ${existingGoal.calories?.toInt()} kcal."
+
+        goalType == "GAIN" && cal < maintenance ->
+            "You're below your maintenance (${maintenance.toInt()} kcal) — this is a deficit, not a bulk. " +
+                    "Your bulk target was ${existingGoal.calories?.toInt()} kcal."
+
+        goalType == "MAINTAIN" && kotlin.math.abs(cal - maintenance) > maintenance * 0.10f ->
+            "This is more than 10% away from your maintenance (${maintenance.toInt()} kcal)."
+
+        else -> null
+    }
+    if (warning != null) {
+        Card(
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.errorContainer
+            )
+        ) {
+            Text(
+                text = warning,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.padding(12.dp)
+            )
+        }
+    }
+
+
+        Text("Macro Split", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     Text(
         "Percentages must total 100%",
         style = MaterialTheme.typography.bodySmall,
@@ -399,11 +453,39 @@ private fun TargetStep(form: GoalForm, update: ((GoalForm) -> GoalForm) -> Unit)
         val diff = current - target
         val ratePerWeek = kotlin.math.abs(diff / weeks)
 
+        val planMode = when {
+            diff > 1f -> "Cut"
+            diff < -1f -> "Bulk"
+            else -> "Maintain"
+        }
+        val planColor = when (planMode) {
+            "Cut" -> MaterialTheme.colorScheme.primaryContainer
+            "Bulk" -> MaterialTheme.colorScheme.tertiaryContainer
+            else -> MaterialTheme.colorScheme.secondaryContainer
+        }
+
         Spacer(Modifier.height(16.dp))
         Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-            Column(Modifier.padding(16.dp)) {
+            Column(Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("This plan is a ", style = MaterialTheme.typography.bodyMedium)
+                    Surface(shape = RoundedCornerShape(50), color = planColor) {
+                        Text(
+                            text = planMode,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                        )
+                    }
+                }
                 Text(
-                    text = "To reach this goal, you need to ${if (diff > 0) "lose" else "gain"} ${String.format("%.2f", ratePerWeek)} kg per week.",
+//                    text = "To reach this goal, you need to ${if (diff > 0) "lose" else "gain"} ${String.format("%.2f", ratePerWeek)} kg per week.",
+                    text = when {
+                        diff > 1f -> "To reach this goal, you need to lose ${String.format("%.2f", ratePerWeek)} kg per week."
+                        diff < -1f -> "To reach this goal, you need to gain ${String.format("%.2f", ratePerWeek)} kg per week."
+                        else -> "You'll be maintaining your current weight."
+                    },
                     style = MaterialTheme.typography.bodyMedium
                 )
                 if (ratePerWeek > 1.0f) {
@@ -422,6 +504,23 @@ private fun TargetStep(form: GoalForm, update: ((GoalForm) -> GoalForm) -> Unit)
 @Composable
 private fun SummaryStep(goal: UserGoal?) {
     if (goal == null) return
+
+    goal.goalType?.let { type ->
+        val label = when (type) {
+            "LOSS" -> "Cut"
+            "GAIN" -> "Bulk"
+            "MAINTAIN" -> "Maintain"
+            else -> null
+        }
+        if (label != null) {
+            Text(
+                text = "Plan type: $label",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
 
     val intro = if (goal.mode == "AUTO_TDEE") {
         "We've calculated your daily targets based on your details and goals."

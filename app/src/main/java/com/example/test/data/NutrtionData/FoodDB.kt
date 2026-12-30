@@ -20,7 +20,7 @@ import java.io.File
     WeightLog::class,
     UserGoal::class,
     UserProfile::class
-], version = 9, exportSchema = false)
+], version = 10, exportSchema = false)
 
 abstract class FoodDB : RoomDatabase(){
     abstract fun NutritionDAO() : NutritionDAO
@@ -31,10 +31,9 @@ abstract class FoodDB : RoomDatabase(){
 
 fun getInstance(context: Context): FoodDB =
     return INSTANCE?: synchronized(this){
-        val MIGRATION_8_9 = object : Migration(8, 9) {
+        val MIGRATION_9_10 = object : Migration(9, 10) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                db.execSQL("ALTER TABLE `userGoal` ADD COLUMN `targetWeight` REAL")
-                db.execSQL("ALTER TABLE `userGoal` ADD COLUMN `targetDate` TEXT")
+                db.execSQL("ALTER TABLE userGoal ADD COLUMN maintenanceCalories REAL")
             }
         }
 //                val dbFile = context.getDatabasePath("lethio-food-db.sqlite")
@@ -45,7 +44,7 @@ fun getInstance(context: Context): FoodDB =
         )
 //            .fallbackToDestructiveMigration(true)
 //            .createFromAsset("lethio_db.sqlite")
-            .addMigrations(MIGRATION_8_9)
+            .addMigrations(MIGRATION_9_10)
             .build()
         INSTANCE = instance
         instance

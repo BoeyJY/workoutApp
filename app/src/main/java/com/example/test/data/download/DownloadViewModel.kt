@@ -1,6 +1,7 @@
 package com.example.test.data.download
 
 import android.app.Application
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -49,8 +50,6 @@ data class StreakState(
 
 
 class DownloadViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val repo = ExerciseRepo(application)
     private val nutritionRepo = NutritionRepo(application, BuildConfig.USDA_APIKEY)
     private val exerciseRepo = ExerciseRepo(application)
 
@@ -113,12 +112,25 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private val achievementPrefs =
+        application.getSharedPreferences("achievements_prefs", Context.MODE_PRIVATE)
+
+    private val unlockedAchievementIds = MutableStateFlow(
+        achievementPrefs.getStringSet("unlocked_ids", emptySet()).orEmpty().toSet()
+    )
+
+    private fun saveUnlocked(ids: Set<String>) {
+        achievementPrefs.edit().putStringSet("unlocked_ids", ids).apply()
+        unlockedAchievementIds.value = ids
+    }
+
     val achievements: StateFlow<List<Achievement>> = combine(
         nutritionRepo.getDistinctFoodLogDates(),
         nutritionRepo.getTotalFoodLogsCount(),
         exerciseRepo.getDistinctWorkoutDates(),
-        exerciseRepo.getTotalSetsCount()
-    ) { foodDates, totalFood, workoutDates, totalSets ->
+        exerciseRepo.getTotalSetsCount(),
+        unlockedAchievementIds
+    ) { foodDates, totalFood, workoutDates, totalSets, unlockedIds ->
         val foodStreak = calculateCurrentStreak(foodDates)
         val workoutStreak = calculateWeeklyStreak(workoutDates)
 
@@ -136,12 +148,23 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
             "total_food_50"    to totalFood,
             "total_sets_100"   to totalSets
         )
-        AchievementDefinitions.ALL.map { template ->
+        val newlyUnlocked = mutableSetOf<String>()
+
+        val list = AchievementDefinitions.ALL.map { template ->
+            val progress = currentProgressMap[template.id] ?: 0
+            val alreadyUnlocked = template.id in unlockedIds
+            val unlockedNow = alreadyUnlocked || progress >= template.targetProgress
+
+            if (unlockedNow && !alreadyUnlocked) newlyUnlocked.add(template.id)
+
             Achievement(
                 template = template,
                 currentProgress = currentProgressMap[template.id] ?: 0
             )
         }
+        if (newlyUnlocked.isNotEmpty()) saveUnlocked(unlockedIds + newlyUnlocked)
+
+        list
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
@@ -209,7 +232,7 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _downloadState.value = DownloadState.Downloading
             try {
-                val success = repo.refreshExercisesFromNetwork()
+                val success = exerciseRepo.refreshExercisesFromNetwork()
 
                 _downloadState.value =
                     if (success) {
@@ -236,9 +259,9 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
         private set
     fun dbReady() {
         viewModelScope.launch {
-            dbReady = repo.dbReady()
+            dbReady = exerciseRepo.dbReady()
             println("dbready ${dbReady}")
-            showDialog = !repo.dbReady()
+            showDialog = !exerciseRepo.dbReady()
         }
     }
 
@@ -250,7 +273,7 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
     var ex = "testing"
      fun getExerciseByName() {
         viewModelScope.launch{
-            val th = repo.getExerciseByName("Ab Crunch Machine")
+            val th = exerciseRepo.getExerciseByName("Ab Crunch Machine")
             ex = th.id
         }
      }

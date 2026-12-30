@@ -22,6 +22,7 @@ data class UserGoal(
 
     // MANUAL_*: user-defined. AUTO_TDEE: nullable, computed later.
     val calories: Float? = null,
+    val maintenanceCalories: Float? = null,
 
     // MANUAL_PCT + AUTO_TDEE: stored as inputs so re-editing preserves precision
     val proteinPct: Float? = null,
