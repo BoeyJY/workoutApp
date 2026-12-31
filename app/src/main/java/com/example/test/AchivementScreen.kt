@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -20,9 +21,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -67,15 +72,33 @@ fun AchievementScreen(
 
     Column(modifier = Modifier.fillMaxSize().padding(PaddingValues)) {
             // 1. TABS
-            PrimaryTabRow(selectedTabIndex = selectedTabIndex) {
-                tabs.forEachIndexed { index, type ->
-                    Tab(
-                        selected = selectedTabIndex == index,
-                        onClick = { selectedTabIndex = index },
-                        text = { Text(type.title) }
-                    )
-                }
+//            PrimaryTabRow(selectedTabIndex = selectedTabIndex) {
+//                tabs.forEachIndexed { index, type ->
+//                    Tab(
+//                        selected = selectedTabIndex == index,
+//                        onClick = { selectedTabIndex = index },
+//                        text = { Text(type.title) }
+//                    )
+//                }
+//            }
+        PrimaryScrollableTabRow(
+            selectedTabIndex = selectedTabIndex,
+            edgePadding = 0.dp
+        ) {
+            tabs.forEachIndexed { index, type ->
+                Tab(
+                    selected = selectedTabIndex == index,
+                    onClick = { selectedTabIndex = index },
+                    modifier = Modifier.width(120.dp),
+                    text = {
+                        Text(
+                            text = type.title,
+                            maxLines = 1
+                        )
+                    }
+                )
             }
+        }
         val filteredList = achievements.filter { it.type == tabs[selectedTabIndex] }
 
         if (filteredList.isEmpty()) {

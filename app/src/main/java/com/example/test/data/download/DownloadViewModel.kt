@@ -48,6 +48,15 @@ data class StreakState(
     val exerciseDaysThisWeek: Set<LocalDate> = emptySet()
 )
 
+private data class AchievementStats(
+    val foodDates: List<String>,
+    val totalFood: Int,
+    val workoutDates: List<String>,
+    val totalSets: Int,
+    val unlockedIds: Set<String>,
+    val goal: UserGoal? = null,
+    val weights: List<WeightLog> = emptyList(),
+)
 
 class DownloadViewModel(application: Application) : AndroidViewModel(application) {
     private val nutritionRepo = NutritionRepo(application, BuildConfig.USDA_APIKEY)
@@ -124,53 +133,191 @@ class DownloadViewModel(application: Application) : AndroidViewModel(application
         unlockedAchievementIds.value = ids
     }
 
+//    val achievements: StateFlow<List<Achievement>> = combine(
+//        nutritionRepo.getDistinctFoodLogDates(),
+//        nutritionRepo.getTotalFoodLogsCount(),
+//        exerciseRepo.getDistinctWorkoutDates(),
+//        exerciseRepo.getTotalSetsCount(),
+//        unlockedAchievementIds
+//    ) { foodDates, totalFood, workoutDates, totalSets, unlockedIds ->
+//        val foodStreak = calculateCurrentStreak(foodDates)
+//        val workoutStreak = calculateWeeklyStreak(workoutDates)
+//
+//        // 1. Build a map of current progress using the Template IDs
+//        val currentProgressMap = mapOf(
+//            "food_streak_3"    to foodStreak,
+//            "food_streak_7"    to foodStreak,
+//            "food_streak_14"    to foodStreak,
+//            "food_streak_28"    to foodStreak,
+//            "workout_streak_2" to workoutStreak,
+//            "workout_streak_4" to workoutStreak,
+//            "workout_streak_8" to workoutStreak,
+//            "workout_streak_12" to workoutStreak,
+//            "workout_streak_16" to workoutStreak,
+//            "total_food_50"    to totalFood,
+//            "total_sets_100"   to totalSets
+//        )
+//        val newlyUnlocked = mutableSetOf<String>()
+//
+//        val list = AchievementDefinitions.ALL.map { template ->
+//            val progress = currentProgressMap[template.id] ?: 0
+//            val alreadyUnlocked = template.id in unlockedIds
+//            val unlockedNow = alreadyUnlocked || progress >= template.targetProgress
+//
+//            if (unlockedNow && !alreadyUnlocked) newlyUnlocked.add(template.id)
+//
+//            Achievement(
+//                template = template,
+//                currentProgress = currentProgressMap[template.id] ?: 0
+//            )
+//        }
+//        if (newlyUnlocked.isNotEmpty()) saveUnlocked(unlockedIds + newlyUnlocked)
+//
+//        list
+//    }.stateIn(
+//        scope = viewModelScope,
+//        started = SharingStarted.WhileSubscribed(5_000),
+//        initialValue = emptyList()
+//    )
+
     val achievements: StateFlow<List<Achievement>> = combine(
+        combine(
         nutritionRepo.getDistinctFoodLogDates(),
         nutritionRepo.getTotalFoodLogsCount(),
         exerciseRepo.getDistinctWorkoutDates(),
         exerciseRepo.getTotalSetsCount(),
-        unlockedAchievementIds
+        unlockedAchievementIds,
     ) { foodDates, totalFood, workoutDates, totalSets, unlockedIds ->
-        val foodStreak = calculateCurrentStreak(foodDates)
-        val workoutStreak = calculateWeeklyStreak(workoutDates)
+        AchievementStats(foodDates, totalFood, workoutDates, totalSets, unlockedIds)
+    },
 
-        // 1. Build a map of current progress using the Template IDs
-        val currentProgressMap = mapOf(
-            "food_streak_3"    to foodStreak,
-            "food_streak_7"    to foodStreak,
-            "food_streak_14"    to foodStreak,
-            "food_streak_28"    to foodStreak,
-            "workout_streak_2" to workoutStreak,
-            "workout_streak_4" to workoutStreak,
-            "workout_streak_8" to workoutStreak,
-            "workout_streak_12" to workoutStreak,
-            "workout_streak_16" to workoutStreak,
-            "total_food_50"    to totalFood,
-            "total_sets_100"   to totalSets
-        )
-        val newlyUnlocked = mutableSetOf<String>()
-
-        val list = AchievementDefinitions.ALL.map { template ->
-            val progress = currentProgressMap[template.id] ?: 0
-            val alreadyUnlocked = template.id in unlockedIds
-            val unlockedNow = alreadyUnlocked || progress >= template.targetProgress
-
-            if (unlockedNow && !alreadyUnlocked) newlyUnlocked.add(template.id)
-
-            Achievement(
-                template = template,
-                currentProgress = currentProgressMap[template.id] ?: 0
-            )
-        }
-        if (newlyUnlocked.isNotEmpty()) saveUnlocked(unlockedIds + newlyUnlocked)
-
-        list
-    }.stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
-        initialValue = emptyList()
+            nutritionRepo.getActiveGoal(),
+            nutritionRepo.getRecentWeights(240)
     )
+        { stats, goal, weights ->
+            stats.copy(goal = goal, weights = weights)
+        }
+        .map { stats ->
+            val foodStreak = calculateCurrentStreak(stats.foodDates)
+            val workoutStreak = calculateWeeklyStreak(stats.workoutDates)
 
+            val goal = stats.goal
+            val goalType = goal?.goalType
+            val goalDate = goal?.date
+
+            val isCut = goalType == "LOSS"
+            val isBulk = goalType == "GAIN"
+            val isMaintain = goalType == "MAINTAIN"
+
+            val foodDaysInGoal    = if (goalDate != null) stats.foodDates.count    { it >= goalDate } else 0
+            val workoutDaysInGoal = if (goalDate != null) stats.workoutDates.count { it >= goalDate } else 0
+            val weighDaysInGoal   = if (goalDate != null) stats.weights.count      { it.date >= goalDate } else 0
+
+            val sortedWeights = stats.weights.sortedBy { it.date }
+            val startWeight = goalDate?.let { gd ->
+                sortedWeights.firstOrNull { it.date == gd }?.weight
+                    ?: sortedWeights.filter { it.date >= gd }.minByOrNull { it.date }?.weight
+            }
+            val currentWeight = sortedWeights.lastOrNull()?.weight
+            val weightChange  = if (startWeight != null && currentWeight != null) currentWeight - startWeight else 0f
+            val weightLost    = (-weightChange).coerceAtLeast(0f).toInt()
+            val weightGained  = weightChange.coerceAtLeast(0f).toInt()
+
+            val progressMap: Map<String, Int> = mapOf(
+                // Existing
+                // --- STREAKS ---
+                "food_streak_3"      to foodStreak,
+                "food_streak_7"      to foodStreak,
+                "food_streak_14"     to foodStreak,
+                "food_streak_28"     to foodStreak,
+                "food_streak_60"     to foodStreak,
+                "food_streak_120"    to foodStreak,
+                "workout_streak_2"   to workoutStreak,
+                "workout_streak_4"   to workoutStreak,
+                "workout_streak_8"   to workoutStreak,
+                "workout_streak_12"  to workoutStreak,
+                "workout_streak_16"  to workoutStreak,
+                "workout_streak_20"  to workoutStreak,
+
+                // --- MILESTONES ---
+                "total_food_50"      to stats.totalFood,
+                "total_food_100"     to stats.totalFood,
+                "total_food_250"     to stats.totalFood,
+                "total_food_500"     to stats.totalFood,
+                "total_food_1000"    to stats.totalFood,
+                "total_food_2000"    to stats.totalFood,
+                "total_sets_100"     to stats.totalSets,
+                "total_sets_250"     to stats.totalSets,
+                "total_sets_500"     to stats.totalSets,
+                "total_sets_1000"    to stats.totalSets,
+                "total_sets_2500"    to stats.totalSets,
+                "total_sets_5000"    to stats.totalSets,
+
+                // --- CUT ---
+                "cut_days_3"         to if (isCut) foodDaysInGoal else 0,
+                "cut_days_7"         to if (isCut) foodDaysInGoal else 0,
+                "cut_days_14"        to if (isCut) foodDaysInGoal else 0,
+                "cut_days_30"        to if (isCut) foodDaysInGoal else 0,
+                "cut_days_60"        to if (isCut) foodDaysInGoal else 0,
+                "cut_workouts_2"     to if (isCut) workoutDaysInGoal else 0,
+                "cut_workouts_4"     to if (isCut) workoutDaysInGoal else 0,
+                "cut_workouts_7"     to if (isCut) workoutDaysInGoal else 0,
+                "cut_workouts_14"    to if (isCut) workoutDaysInGoal else 0,
+                "cut_weight_1"       to if (isCut) weightLost else 0,
+                "cut_weight_3"       to if (isCut) weightLost else 0,
+                "cut_weight_5"       to if (isCut) weightLost else 0,
+
+                // --- BULK ---
+                "bulk_days_3"        to if (isBulk) foodDaysInGoal else 0,
+                "bulk_days_7"        to if (isBulk) foodDaysInGoal else 0,
+                "bulk_days_14"       to if (isBulk) foodDaysInGoal else 0,
+                "bulk_days_30"       to if (isBulk) foodDaysInGoal else 0,
+                "bulk_days_60"       to if (isBulk) foodDaysInGoal else 0,
+                "bulk_workouts_2"    to if (isBulk) workoutDaysInGoal else 0,
+                "bulk_workouts_4"    to if (isBulk) workoutDaysInGoal else 0,
+                "bulk_workouts_7"    to if (isBulk) workoutDaysInGoal else 0,
+                "bulk_workouts_14"   to if (isBulk) workoutDaysInGoal else 0,
+                "bulk_weight_1"      to if (isBulk) weightGained else 0,
+                "bulk_weight_3"      to if (isBulk) weightGained else 0,
+                "bulk_weight_5"      to if (isBulk) weightGained else 0,
+
+                // --- MAINTAIN ---
+                "maintain_days_3"      to if (isMaintain) foodDaysInGoal else 0,
+                "maintain_days_7"      to if (isMaintain) foodDaysInGoal else 0,
+                "maintain_days_14"     to if (isMaintain) foodDaysInGoal else 0,
+                "maintain_days_30"     to if (isMaintain) foodDaysInGoal else 0,
+                "maintain_days_60"     to if (isMaintain) foodDaysInGoal else 0,
+                "maintain_streak_14"   to if (isMaintain) foodStreak else 0,
+                "maintain_weigh_7"     to if (isMaintain) weighDaysInGoal else 0,
+                "maintain_workouts_2"  to if (isMaintain) workoutDaysInGoal else 0,
+                "maintain_workouts_7"  to if (isMaintain) workoutDaysInGoal else 0,
+                "maintain_workouts_14" to if (isMaintain) workoutDaysInGoal else 0
+            )
+
+            val newlyUnlocked = mutableSetOf<String>()
+
+            val list = AchievementDefinitions.ALL.map { template ->
+                val progress        = progressMap[template.id] ?: 0
+                val alreadyUnlocked = template.id in stats.unlockedIds
+                val unlockedNow     = alreadyUnlocked || progress >= template.targetProgress
+
+                if (unlockedNow && !alreadyUnlocked) newlyUnlocked.add(template.id)
+
+                Achievement(
+                    template = template,
+                    currentProgress = if (unlockedNow) template.targetProgress else progress
+                )
+            }
+
+            if (newlyUnlocked.isNotEmpty()) saveUnlocked(stats.unlockedIds + newlyUnlocked)
+
+            list
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
 
     val closestAchievement: StateFlow<Achievement?> = achievements
         .map { list ->
