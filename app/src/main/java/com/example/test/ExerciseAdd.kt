@@ -41,6 +41,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ShowChart
 import androidx.compose.material.icons.filled.CommentBank
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.AlertDialog
@@ -103,22 +104,29 @@ fun ExerciseAdd(
         modifier = Modifier.fillMaxSize()
     ) {
         topBar(
-            title = "Add ${exerciseName}",
+            title = exerciseName,
+            actions = {
+                TopBarIcon(imageVector = Icons.AutoMirrored.Filled.ShowChart,
+                contentDescription = "Graph",
+                    onClick = dropUnlessResumed {
+                        navController.navigate("ExerciseGraph/${exerciseId.value}") }
+                )
+            },
             onBackClick = dropUnlessResumed{
                 navController.popBackStack()}
         )
 
 
-        Row(modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center){
-            Button(
-                onClick = dropUnlessResumed{
-                    navController.navigate("ExerciseGraph/${exerciseId.value}")
-                }
-            ) {
-                Text(text = "Graph")
-            }
-        }
+//        Row(modifier = Modifier.fillMaxWidth(),
+//            horizontalArrangement = Arrangement.Center){
+//            Button(
+//                onClick = dropUnlessResumed{
+//                    navController.navigate("ExerciseGraph/${exerciseId.value}")
+//                }
+//            ) {
+//                Text(text = "Graph")
+//            }
+//        }
 
         Column(
             modifier = Modifier
