@@ -262,10 +262,8 @@ class ExerciseViewModel(application: Application) : AndroidViewModel(application
     private val _selectedDate = MutableStateFlow<String?>(null)
     val selectedDate: StateFlow<String?> = _selectedDate.asStateFlow()
 
-    // 2. Function to handle the day click
     fun calendarClicked(date: String) {
         _selectedDate.value = date
-        // Trigger your existing query logic
         getSessionExercises(date)
     }
 

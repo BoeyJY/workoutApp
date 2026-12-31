@@ -240,6 +240,10 @@ fun MainScreen() {
                 AchievementScreen( navController = navController)
             }
 
+            composable("FoodCalendarScreen"){
+                FoodCalendarScreen(navController = navController)
+            }
+
             composable("MacroCalc") {
                 MacroCalc(onFinish = {navController.popBackStack()},
                     onCancel = {navController.popBackStack()}

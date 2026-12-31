@@ -33,6 +33,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Edit
@@ -102,18 +103,26 @@ fun FoodLog(viewModel: NutritionViewModel = viewModel(),
 
     Scaffold(
         topBar = {
-            topBar(actions = {
-                TopBarIcon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Add Exercise",
-                    onClick = dropUnlessResumed{
-                        val date = SimpleDateFormat(
-                            "yyyy-MM-dd"
-                        ).format(date.time)
-                        navController.navigate("FoodList/$date")
-                    }
-                )
-            })
+            topBar(
+                leftIcon = {
+                    TopBarIcon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = "Calendar",
+                        onClick = dropUnlessResumed{ navController.navigate("FoodCalendarScreen") }
+                    )
+                },
+                actions = {
+                    TopBarIcon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add Exercise",
+                        onClick = dropUnlessResumed{
+                            val date = SimpleDateFormat(
+                                "yyyy-MM-dd"
+                            ).format(date.time)
+                            navController.navigate("FoodList/$date")
+                        }
+                    )
+                })
         },
         bottomBar = {
             BotNavBar(

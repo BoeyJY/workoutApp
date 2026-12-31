@@ -31,6 +31,7 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.flow.*
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 
 
@@ -392,6 +393,27 @@ class NutritionViewModel(application: Application) : AndroidViewModel(applicatio
             initialValue = null
         )
 
+
+    private val calendarDate = MutableStateFlow<String?>(null)
+    fun calendarClicked(date: String?) {
+        calendarDate.value = date
+    }
+    private val _calendarMonth = MutableStateFlow(YearMonth.now())
+    fun setCalendarMonth(month: YearMonth) {
+        _calendarMonth.value = month
+    }
+
+    val foodLogDates: StateFlow<Set<String>> = repo.getDistinctFoodLogDates()
+        .map { it.toSet() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+
+    val calendarMacros: StateFlow<Pair<String, DailyMacros>?> = calendarDate
+        .flatMapLatest { date ->
+            if (date == null) flowOf<Pair<String, DailyMacros>?>(null)
+            else repo.getDailyMacrosFlow(date).map<DailyMacros, Pair<String, DailyMacros>?> { date to it }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
 }
 

@@ -148,8 +148,8 @@ fun GoalHomePage(viewModel: DownloadViewModel = viewModel(),
                 item {
                     StreaksCard(
                         streakState = streaks,
-                        onFoodClick = { /* TODO: Navigate to Food Calendar */ },
-                        onExerciseClick = { /* TODO: Navigate to Workout Calendar */ }
+                        onFoodClick = { navController.navigate(("FoodCalendarScreen")) },
+                        onExerciseClick = { navController.navigate(("CalendarScreen")) }
                     )
                 }
 

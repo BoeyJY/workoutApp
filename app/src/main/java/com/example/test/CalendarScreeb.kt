@@ -170,11 +170,6 @@ fun CalendarScreen(viewModel: ExerciseViewModel = viewModel(),
                     onDismiss = { popUpDate = null },
                     navDate = navDate,
                     copy = copy,
-//                    onNavigateToDetails = {
-//                        // Dismiss popup and navigate
-//                        popUpDate = null
-////                        onNavigateToDetails(it)
-//                    },
                     navController
                 )
             }
@@ -193,17 +188,15 @@ fun DatePopupDialog(
     onDismiss: () -> Unit,
     navDate: String?,
     copy: Boolean,
-//    onNavigateToDetails: (String) -> Unit,
     navController: NavController
 ) {
-    // Observe the 'sets' state from your ViewModel
     val sets = viewModel.sets
     val cards = sets.groupBy { it.name }
     Dialog(onDismissRequest = onDismiss) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(450.dp), // Fixed height so the LazyColumn knows how much space it has
+                .height(450.dp),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
@@ -220,10 +213,9 @@ fun DatePopupDialog(
                     modifier = Modifier.padding(bottom = 16.dp)
                 )
 
-                // --- LAZY COLUMN BODY ---
                 LazyColumn(
                     modifier = Modifier
-                        .weight(1f) // Takes up all remaining space above the buttons
+                        .weight(1f)
                         .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -237,7 +229,6 @@ fun DatePopupDialog(
                             )
                         }
                     } else {
-                        // Assuming 'dailyExerciseCard' has fields like exerciseName, weight, reps
                         items(cards.toList()) {(name, set) ->
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
@@ -281,14 +272,12 @@ fun DatePopupDialog(
                                                 modifier = Modifier.weight(1f)
                                             )
                                         }
-                                    }                                    // Add comment display if available in your data class
+                                    }
                                 }
                             }
                         }
                     }
                 }
-
-                // --- BUTTONS BENEATH THE LIST ---
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -310,7 +299,7 @@ fun DatePopupDialog(
                                     viewModel.copyPreviousWorkout(sets, navDate) {
 
                                         navController.navigate("LogWorkout?navDate=$navDate"){
-                                            popUpTo("HomePage") { inclusive = false }
+                                            popUpTo(0) { inclusive = true }
                                         }
                                         onDismiss()
 
@@ -467,16 +456,7 @@ private fun CategoryDots(categories: List<String>, modifier: Modifier = Modifier
                 )
             }
         }
-//            categories.take(maxDots).forEach { category ->
-//                Box(
-//                    modifier = Modifier
-//                        .size(5.dp)
-//                        .clip(CircleShape)
-//                        .background(categoryColor(category))
-//                )
-//            }
                 Row(
-//                    modifier = Modifier.height(7.dp),
                     horizontalArrangement = Arrangement.spacedBy(3.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
