@@ -117,13 +117,3 @@ fun TopBarIcon(
         )
     }
 }
-
-
-@Preview(showBackground = true)
-@Composable
-fun topBarPreview() {
-    val navController = rememberNavController()
-    MaterialTheme {
-        topBar("test", Modifier, onBackClick = {})
-    }
-}

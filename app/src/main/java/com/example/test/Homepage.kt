@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.ArrowCircleDown
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
@@ -126,18 +127,16 @@ import kotlin.math.sqrt
 fun HomePage(viewModel: DownloadViewModel = viewModel(),
              navController: NavController) {
 
-
-
     Scaffold(
-        topBar = {
-            topBar(actions = {
-                TopBarIcon(
-                    imageVector = Icons.Default.Calculate,
-                    contentDescription = "Calculate Goals",
-                    onClick = dropUnlessResumed { navController.navigate("MacroCalc") }
-                )
-            })
-        },
+//        topBar = {
+//            topBar(actions = {
+//                TopBarIcon(
+//                    imageVector = Icons.Default.Calculate,
+//                    contentDescription = "Calculate Goals",
+//                    onClick = dropUnlessResumed { navController.navigate("MacroCalc") }
+//                )
+//            })
+//        },
         bottomBar = {
             BotNavBar(
                 navController = navController,
@@ -166,29 +165,40 @@ fun HomePage(viewModel: DownloadViewModel = viewModel(),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(20.dp)
+                .padding(10.dp)
         ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp, horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Hello!",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold
+                    )
 
-            // Header
+                    Text(
+                        text = "Time to improve yourself!",
+                        fontSize = 16.sp,
+                        color = Color.Gray
+                    )
+                }
 
-
-                Text(
-                    text = "Hello!",
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold
+                TopBarIcon(
+                    imageVector = if (goal != null) Icons.Default.Edit
+                    else Icons.Default.Calculate,
+                    contentDescription = if (goal != null) "Edit Goals"
+                    else "Calculate Goals",
+                    onClick = dropUnlessResumed { navController.navigate("MacroCalc") }
                 )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Time to improve yourself!",
-                fontSize = 16.sp,
-                color = Color.Gray
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Main card
+            }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

@@ -94,17 +94,17 @@ fun GoalHomePage(viewModel: DownloadViewModel = viewModel(),
     val goal by viewModel.activeGoal.collectAsStateWithLifecycle()
 
     Scaffold(
-        topBar = {
-            topBar(actions = {
-                TopBarIcon(
-                    imageVector = if (goal != null) Icons.Default.Edit
-                    else Icons.Default.Calculate,
-                    contentDescription = if (goal != null) "Edit Goals"
-                    else "Calculate Goals",
-                    onClick = dropUnlessResumed { navController.navigate("MacroCalc") }
-                )
-            })
-        },
+//        topBar = {
+//            topBar(actions = {
+//                TopBarIcon(
+//                    imageVector = if (goal != null) Icons.Default.Edit
+//                    else Icons.Default.Calculate,
+//                    contentDescription = if (goal != null) "Edit Goals"
+//                    else "Calculate Goals",
+//                    onClick = dropUnlessResumed { navController.navigate("MacroCalc") }
+//                )
+//            })
+//        },
         bottomBar = {
             BotNavBar(
                 navController = navController,
@@ -118,27 +118,42 @@ fun GoalHomePage(viewModel: DownloadViewModel = viewModel(),
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(20.dp)
+                .padding(10.dp)
         ) {
 
             // Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp, horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = "Hello!",
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold
+                    )
 
+                    Text(
+                        text = "Time to improve yourself!",
+                        fontSize = 16.sp,
+                        color = Color.Gray
+                    )
+                }
 
-            Text(
-                text = "Hello!",
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Time to improve yourself!",
-                fontSize = 16.sp,
-                color = Color.Gray
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
+                TopBarIcon(
+                    imageVector = if (goal != null) Icons.Default.Edit
+                    else Icons.Default.Calculate,
+                    contentDescription = if (goal != null) "Edit Goals"
+                    else "Calculate Goals",
+                    onClick = dropUnlessResumed { navController.navigate("MacroCalc") }
+                )
+            }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),

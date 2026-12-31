@@ -128,29 +128,29 @@ fun LogWorkout(viewModel: ExerciseViewModel = viewModel(),
     }
 
     Scaffold(
-        topBar = {
-            topBar(
-                leftIcon = {
-                    TopBarIcon(
-                        imageVector = Icons.Default.CalendarMonth,
-                        contentDescription = "Calendar",
-                        onClick = dropUnlessResumed{ navController.navigate("CalendarScreen") }
-                    )
-                },
-                actions = {
-                    TopBarIcon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add Exercise",
-                        onClick = dropUnlessResumed{
-                            val date = SimpleDateFormat(
-                                "yyyy-MM-dd"
-                            ).format(date.time)
-                            navController.navigate("ExerciseList/$date")
-                        }
-                    )
-                }
-            )
-        },
+//        topBar = {
+//            topBar(
+//                leftIcon = {
+//                    TopBarIcon(
+//                        imageVector = Icons.Default.CalendarMonth,
+//                        contentDescription = "Calendar",
+//                        onClick = dropUnlessResumed{ navController.navigate("CalendarScreen") }
+//                    )
+//                },
+//                actions = {
+//                    TopBarIcon(
+//                        imageVector = Icons.Default.Add,
+//                        contentDescription = "Add Exercise",
+//                        onClick = dropUnlessResumed{
+//                            val date = SimpleDateFormat(
+//                                "yyyy-MM-dd"
+//                            ).format(date.time)
+//                            navController.navigate("ExerciseList/$date")
+//                        }
+//                    )
+//                }
+//            )
+//        },
         bottomBar = {
             BotNavBar(
                 navController = navController,
@@ -182,6 +182,12 @@ fun LogWorkout(viewModel: ExerciseViewModel = viewModel(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
+                    TopBarIcon(
+                        imageVector = Icons.Default.CalendarMonth,
+                        contentDescription = "Calendar",
+                        onClick = dropUnlessResumed{ navController.navigate("CalendarScreen") }
+                    )
+
                     IconButton(
                         onClick = {
                             val newCal = (date.clone() as Calendar).apply {
@@ -199,7 +205,8 @@ fun LogWorkout(viewModel: ExerciseViewModel = viewModel(),
 
                     Text(
                         text = SimpleDateFormat(
-                            "EEEE, MMM d",
+//                            "EEEE, MMM d",
+                            "EEE, MMM d",
                             locale
                         ).format(date.time),
                         fontSize = 20.sp,
@@ -220,6 +227,17 @@ fun LogWorkout(viewModel: ExerciseViewModel = viewModel(),
                             contentDescription = "Next day"
                         )
                     }
+
+                    TopBarIcon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add Exercise",
+                        onClick = dropUnlessResumed{
+                            val date = SimpleDateFormat(
+                                "yyyy-MM-dd"
+                            ).format(date.time)
+                            navController.navigate("ExerciseList/$date")
+                        }
+                    )
                 }
             }
             AnimatedContent(
