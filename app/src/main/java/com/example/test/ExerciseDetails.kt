@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
@@ -170,13 +171,38 @@ fun ExerciseDetails(exerciseID: String,
                             fontWeight = FontWeight.Bold
                         )
 
-                        exercise.instructions?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodyLarge,
-                                lineHeight = 24.sp
-                            )
-                        }
+//                        exercise.instructions?.let {
+//                            Text(
+//                                text = it,
+//                                style = MaterialTheme.typography.bodyLarge,
+//                                lineHeight = 24.sp
+//                            )
+//                        }
+
+                        exercise.instructions
+                            ?.split(Regex(",\\s*(?=[A-Z])"))
+                            ?.map { it.trim() }
+                            ?.filter { it.isNotEmpty() }
+                            ?.forEachIndexed { index, step ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Text(
+                                        text = "${index + 1}.",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.width(24.dp)
+                                    )
+                                    Text(
+                                        text = step,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        lineHeight = 24.sp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
                     }
                 }
             }
