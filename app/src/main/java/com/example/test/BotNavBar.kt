@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.TextUnit
 import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 
 
 @Composable
@@ -75,14 +76,20 @@ fun BotNavBar(
                 onClick = {
                     navController.navigate(item.route) {
                         // Pop up to the start destination to avoid stacking
-                        popUpTo(navController.graph.startDestinationId) {
+                        popUpTo(
+//                            navController.graph.startDestinationId
+                            navController.graph.findStartDestination().id
+                        ) {
                             saveState = true
+                            inclusive = false
                         }
                         // Avoid multiple copies of the same destination
                         launchSingleTop = true
                         // Restore state when reselecting a previously selected item
-                        restoreState = true
+//                        restoreState = true
+                        restoreState = item.route != "GoalHomePage"
                     }
+
                 },
                 icon = {
                     Icon(
